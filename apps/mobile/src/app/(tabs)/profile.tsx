@@ -13,7 +13,7 @@ import { getExerciseLabel } from "../../types/exercise-labels.fa";
 import { theme } from "../../theme/tokens";
 
 interface FavoriteExercise extends ExerciseListItem {
-  imageAsset: number | null;
+  imageAsset: string | null;
 }
 
 interface FavoriteRowProps {
@@ -24,11 +24,12 @@ interface FavoriteRowProps {
 }
 
 const FavoriteRow = memo(function FavoriteRow({ item, onOpen, onRemove, removing }: FavoriteRowProps) {
+  const [imageFailed, setImageFailed] = useState(false);
   return (
     <View style={styles.favoriteCard}>
       <Pressable accessibilityHint="نمایش جزئیات حرکت" accessibilityLabel={`نمایش حرکت ${item.name}`} accessibilityRole="button" onPress={() => onOpen(item.id)} style={styles.favoriteMain}>
-        {item.imageAsset !== null ? (
-          <Image accessibilityLabel={`تصویر ${item.name}`} contentFit="cover" source={item.imageAsset} style={styles.favoriteImage} />
+        {item.imageAsset !== null && !imageFailed ? (
+          <Image accessibilityLabel={`تصویر ${item.name}`} cachePolicy="disk" contentFit="cover" onError={() => setImageFailed(true)} source={item.imageAsset} style={styles.favoriteImage} />
         ) : (
           <View style={[styles.favoriteImage, styles.favoriteImageFallback]}>
             <Ionicons color={theme.colors.primary} name="barbell-outline" size={21} />

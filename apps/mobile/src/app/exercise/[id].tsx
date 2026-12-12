@@ -18,8 +18,8 @@ interface ExerciseDetail {
   bodyPart: string;
   equipment: string;
   instructions: string[];
-  imageAsset: number | null;
-  animationAsset: number | null;
+  imageAsset: string | null;
+  animationAsset: string | null;
   muscleGroup: string;
   secondaryMuscles: string[];
   target: string;
@@ -184,6 +184,7 @@ export default function ExerciseDetailScreen() {
           {currentMediaAsset !== null && !mediaFailed ? (
             <Image
               accessibilityLabel={`${currentMediaLabel} ${detail.name}`}
+              cachePolicy="disk"
               contentFit="contain"
               onError={() => setMediaFailed(true)}
               source={currentMediaAsset}
@@ -193,7 +194,10 @@ export default function ExerciseDetailScreen() {
           ) : (
             <View style={styles.mediaFallback}>
               <Ionicons color={theme.colors.primary} name="barbell-outline" size={52} />
-              <Text style={styles.mediaFallbackText}>رسانهٔ این حرکت در دسترس نیست</Text>
+              <Text style={styles.mediaFallbackText}>برای نمایش نخست به اینترنت نیاز است؛ دوباره تلاش کنید.</Text>
+              <Pressable accessibilityRole="button" onPress={() => setMediaFailed(false)}>
+                <Text style={styles.mediaFallbackText}>تلاش دوباره</Text>
+              </Pressable>
             </View>
           )}
           <View style={styles.mediaBadge}>

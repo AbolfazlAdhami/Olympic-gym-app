@@ -39,6 +39,8 @@ Model proposes a structured draft or requests a deterministic program-engine too
 7. Program version and persistence permissions.
 Invalid outputs are rejected/repaired under bounded retry; never silently accept.
 
+For the first program feature, a verified account may obtain one AI-assisted program without a subscription. Enforce the one-program allowance on the API with idempotent, atomic accounting; a malformed or failed response does not use it. Subsequent programs require a valid subscription. Bound model cost and abuse before offering the free generation publicly.
+
 ## Fine-tuning strategy
 Consider fine-tuning only after:
 - Stable task definitions and schemas exist.

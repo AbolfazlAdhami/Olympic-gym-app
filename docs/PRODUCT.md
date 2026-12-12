@@ -9,6 +9,8 @@ Exercise reference apps show movements but often do not connect them to personal
 ## Product promise
 Help users understand what to train, execute it, log it, and make informed progress—with transparent rules and AI assistance grounded in trusted app data.
 
+The existing Myket app is already in use. The next release introduces phone accounts and a smaller remote-media build, using the existing GitHub media temporarily if device checks pass, then moving to VPS storage as needed. Exercise browsing/search/details remain free without an account. Each verified account can receive one validated AI-assisted program for free; subsequent programs and tracking features are subscription features. See [the feature plan](FEATURE_PLAN.md) for the access matrix.
+
 ## Personas
 - Beginner: needs a simple safe program, technique cues, and confidence.
 - Intermediate: wants structured hypertrophy, progression, and flexibility.

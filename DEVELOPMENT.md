@@ -1,5 +1,7 @@
 # Gym App Development Roadmap
 
+This document records the earlier mobile implementation phases and work log. For the proposed next releases (phone accounts, programs, workout and habit tracking, and AI), use [ROADMAP.md](ROADMAP.md) and [docs/FEATURE_PLAN.md](docs/FEATURE_PLAN.md).
+
 ## Product direction
 
 Refactor and complete the existing Persian-first Expo fitness app. Keep exercise text and structure usable offline in device SQLite, and bundle exercise images and GIFs as local assets. Store stable English enum keys and display Persian labels.

@@ -21,7 +21,7 @@ type EquipmentFilter = "all" | Equipment;
 const EQUIPMENT_FILTERS: readonly { value: EquipmentFilter; label: string }[] = [{ value: "all", label: "همهٔ تجهیزات" }, ...EQUIPMENT_VALUES.map((value) => ({ value, label: getExerciseLabel("equipment", value) }))];
 
 interface ExerciseListItem extends RepositoryExerciseListItem {
-  imageAsset: number | null;
+  imageAsset: string | null;
 }
 
 interface ExerciseCardProps {
@@ -41,7 +41,7 @@ const ExerciseCard = memo(function ExerciseCard({ item }: ExerciseCardProps) {
       style={({ pressed }) => [styles.exerciseCard, pressed && styles.exerciseCardPressed]}
     >
       {item.imageAsset !== null && !imageFailed ? (
-        <Image accessibilityLabel={`تصویر ${item.name}`} contentFit="cover" onError={() => setImageFailed(true)} source={item.imageAsset} style={styles.exerciseImage} transition={180} />
+        <Image accessibilityLabel={`تصویر ${item.name}`} cachePolicy="disk" contentFit="cover" onError={() => setImageFailed(true)} source={item.imageAsset} style={styles.exerciseImage} transition={180} />
       ) : (
         <View accessibilityLabel="تصویر تمرین در دسترس نیست" style={styles.imageFallback}>
           <Ionicons color={theme.colors.primary} name="barbell-outline" size={26} />

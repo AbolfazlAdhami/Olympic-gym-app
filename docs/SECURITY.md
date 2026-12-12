@@ -13,6 +13,12 @@
 - Store mobile tokens in OS-backed secure storage.
 - Enforce authorization server-side.
 - Admin routes require separate roles/permissions and audit logging.
+- Phone verification and recovery must be rate-limited and resistant to code replay and account enumeration; never treat an unverified number as owned by the account.
+
+## Subscriptions and free allowance
+- Verify Myket purchases on the server and keep entitlement state tied to the authenticated user. Reconcile renewal, expiry, cancellation and refunds; do not trust a mobile premium flag.
+- One free AI-assisted program is an account-scoped allowance. Check and consume it atomically only after a valid, persisted program is generated; retries and concurrent requests must not create extra free plans or lose the allowance on failures.
+- Free exercise catalog routes remain public. Apply access checks to every premium API operation, not just the screen or navigation.
 
 ## Fitness data privacy
 - Collect the minimum data needed.

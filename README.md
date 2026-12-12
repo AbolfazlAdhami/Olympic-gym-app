@@ -2,6 +2,12 @@
 
 A Persian-first, RTL bodybuilding platform that combines an enriched exercise catalog, personalized training programs, gym workout logging, nutrition tracking, progress analytics, and an AI coaching layer.
 
+The current Android app is already published on Myket. A new NestJS workspace provides public catalog endpoints, and the mobile source now resolves exercise media from a commit-pinned GitHub test release. Phone accounts, subscription and AI programs remain planned. Exercise browsing stays free; each verified account is planned to receive one AI-assisted program for free, while later programs and tracking require a subscription. See the [roadmap](ROADMAP.md), [feature plan](docs/FEATURE_PLAN.md) and [media delivery plan](docs/MEDIA_DELIVERY.md).
+
+## Development setup
+
+The repository uses npm workspaces: `apps/mobile`, `apps/api` and `packages/shared`. Use the Node version in `.nvmrc`; run `npm install` at the repository root, then see the [API setup](apps/api/README.md). The mobile app uses Expo SDK 54. The API's read-only catalog is a backend foundation, not account registration yet.
+
 ## Product vision
 Build a trustworthy personal bodybuilding companion that can:
 - Recommend structured programs based on goals, experience, available days, time, equipment, and limitations.
@@ -22,6 +28,8 @@ Build a trustworthy personal bodybuilding companion that can:
 ## Documentation
 - [Product specification](docs/PRODUCT.md)
 - [Roadmap](ROADMAP.md)
+- [Feature plan and open product decisions](docs/FEATURE_PLAN.md)
+- [Temporary media delivery and VPS migration](docs/MEDIA_DELIVERY.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Technology stack](docs/TECH_STACK.md)
 - [Data model](docs/DATA_MODEL.md)

@@ -15,7 +15,10 @@
     "react-dom": "19.1.0"
   },
   "scripts": {
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present",
+    "dev:api": "npm run dev -w @gym-app/api"
   },
   "repository": {
     "type": "git",
