@@ -33,7 +33,6 @@
       "typedRoutes": true
     },
     "plugins": [
-      "expo-sqlite",
       "expo-router",
       "expo-font",
       "expo-secure-store"

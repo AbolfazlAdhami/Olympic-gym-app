@@ -4,9 +4,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { getDatabase } from "../../database/client";
-import { addExerciseToFavorites, getExerciseById, isExerciseFavorite, removeExerciseFromFavorites } from "../../database/exerciseRepository";
-import { getActiveProfile } from "../../database/profileRepository";
+import { getCatalogExercise, loadCatalogRelease } from "../../features/exercises/catalog.api";
 import { resolveExerciseMediaAsset } from "../../features/exercises/exerciseMedia";
 import { useThemedStyles, type AppTheme } from "../../styles/useThemedStyles";
 import { getExerciseLabel } from "../../features/exercises/exercise-labels.fa";
@@ -37,10 +35,6 @@ export default function ExerciseDetailScreen() {
   const [reloadKey, setReloadKey] = useState(0);
   const [selectedMedia, setSelectedMedia] = useState<MediaSelection>("animation");
   const [mediaFailed, setMediaFailed] = useState(false);
-  const [activeUserId, setActiveUserId] = useState<string | null>(null);
-  const [isFavorite, setIsFavorite] = useState(false);
-  const [isFavoriteUpdating, setIsFavoriteUpdating] = useState(false);
-  const [favoriteError, setFavoriteError] = useState<string | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -49,19 +43,7 @@ export default function ExerciseDetailScreen() {
       setLoadState("loading");
 
       try {
-        const database = await getDatabase();
-        const profile = await getActiveProfile(database);
-
-        if (profile === null) {
-          router.replace("/onboarding");
-          return;
-        }
-
-        const exercise = await getExerciseById(database, id);
-
-        if (exercise === null) {
-          throw new Error(`Exercise not found: ${id}`);
-        }
+        const [exercise, release] = await Promise.all([getCatalogExercise(id), loadCatalogRelease()]);
 
         const exerciseDetail: ExerciseDetail = {
           id: exercise.id,
@@ -70,19 +52,15 @@ export default function ExerciseDetailScreen() {
           bodyPart: exercise.bodyPart,
           equipment: exercise.equipment,
           instructions: exercise.instructions,
-          imageAsset: resolveExerciseMediaAsset(exercise.image),
-          animationAsset: resolveExerciseMediaAsset(exercise.gifUrl),
+          imageAsset: resolveExerciseMediaAsset(exercise.image, release.mediaBaseUrl),
+          animationAsset: resolveExerciseMediaAsset(exercise.gifUrl, release.mediaBaseUrl),
           muscleGroup: exercise.muscleGroup,
           secondaryMuscles: exercise.secondaryMuscles,
           target: exercise.target,
         };
-        const favoriteState = await isExerciseFavorite(database, profile.id, exercise.id);
-
         if (isMounted) {
           setDetail(exerciseDetail);
           setSelectedMedia(exerciseDetail.animationAsset !== null ? "animation" : "image");
-          setActiveUserId(profile.id);
-          setIsFavorite(favoriteState);
           setLoadState("ready");
         }
       } catch (error: unknown) {
@@ -99,7 +77,7 @@ export default function ExerciseDetailScreen() {
     return () => {
       isMounted = false;
     };
-  }, [id, reloadKey, router]);
+  }, [id, reloadKey]);
 
   const currentMediaAsset = selectedMedia === "animation"
     ? detail?.animationAsset ?? detail?.imageAsset ?? null
@@ -114,32 +92,6 @@ export default function ExerciseDetailScreen() {
   function selectMedia(selection: MediaSelection): void {
     setSelectedMedia(selection);
     setMediaFailed(false);
-  }
-
-  async function toggleFavorite(): Promise<void> {
-    if (activeUserId === null || detail === null) {
-      return;
-    }
-
-    setIsFavoriteUpdating(true);
-    setFavoriteError(null);
-
-    try {
-      const database = await getDatabase();
-
-      if (isFavorite) {
-        await removeExerciseFromFavorites(database, activeUserId, detail.id);
-        setIsFavorite(false);
-      } else {
-        await addExerciseToFavorites(database, activeUserId, detail.id);
-        setIsFavorite(true);
-      }
-    } catch (error: unknown) {
-      console.error("Exercise favorite state could not be updated.", error);
-      setFavoriteError("ذخیرهٔ علاقه‌مندی انجام نشد. دوباره تلاش کنید.");
-    } finally {
-      setIsFavoriteUpdating(false);
-    }
   }
 
   if (loadState === "loading") {
@@ -215,7 +167,7 @@ export default function ExerciseDetailScreen() {
               onPress={() => selectMedia("animation")}
               style={[styles.mediaOption, selectedMedia === "animation" && styles.mediaOptionSelected]}
             >
-              <Ionicons color={selectedMedia === "animation" ? theme.colors.background : theme.colors.textMuted} name="play-circle-outline" size={17} />
+              <Ionicons color={selectedMedia === "animation" ? theme.colors.onPrimary : theme.colors.textMuted} name="play-circle-outline" size={17} />
               <Text style={[styles.mediaOptionText, selectedMedia === "animation" && styles.mediaOptionTextSelected]}>نمایش حرکت</Text>
             </Pressable>
             <Pressable
@@ -224,7 +176,7 @@ export default function ExerciseDetailScreen() {
               onPress={() => selectMedia("image")}
               style={[styles.mediaOption, selectedMedia === "image" && styles.mediaOptionSelected]}
             >
-              <Ionicons color={selectedMedia === "image" ? theme.colors.background : theme.colors.textMuted} name="image-outline" size={17} />
+              <Ionicons color={selectedMedia === "image" ? theme.colors.onPrimary : theme.colors.textMuted} name="image-outline" size={17} />
               <Text style={[styles.mediaOptionText, selectedMedia === "image" && styles.mediaOptionTextSelected]}>تصویر ثابت</Text>
             </Pressable>
           </View>
@@ -237,24 +189,6 @@ export default function ExerciseDetailScreen() {
           <Text style={styles.exerciseTitle}>{detail.name}</Text>
           <Text style={styles.exerciseSubtitle}>راهنمای اجرای حرکت و عضلات درگیر</Text>
         </View>
-
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ selected: isFavorite, disabled: isFavoriteUpdating }}
-          disabled={isFavoriteUpdating}
-          onPress={() => void toggleFavorite()}
-          style={[styles.favoriteButton, isFavorite && styles.favoriteButtonSelected, isFavoriteUpdating && styles.favoriteButtonDisabled]}
-        >
-          {isFavoriteUpdating ? (
-            <ActivityIndicator color={isFavorite ? theme.colors.primary : theme.colors.textMuted} size="small" />
-          ) : (
-            <Ionicons color={isFavorite ? theme.colors.primary : theme.colors.textMuted} name={isFavorite ? "heart" : "heart-outline"} size={20} />
-          )}
-          <Text style={[styles.favoriteButtonText, isFavorite && styles.favoriteButtonTextSelected]}>
-            {isFavorite ? "ذخیره‌شده در علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها"}
-          </Text>
-        </Pressable>
-        {favoriteError !== null ? <Text accessibilityRole="alert" style={styles.favoriteError}>{favoriteError}</Text> : null}
 
         <View style={styles.targetCard}>
           <View style={styles.targetIcon}>
@@ -337,8 +271,8 @@ export default function ExerciseDetailScreen() {
         </View>
 
         <View style={styles.offlineNote}>
-          <Ionicons color={theme.colors.primary} name="cloud-offline-outline" size={17} />
-          <Text style={styles.offlineNoteText}>این راهنما روی دستگاه ذخیره است و آفلاین هم در دسترس می‌ماند.</Text>
+          <Ionicons color={theme.colors.primary} name="cloud-outline" size={17} />
+          <Text style={styles.offlineNoteText}>برای بارگذاری راهنما به اینترنت نیاز است؛ رسانهٔ دیده‌شده ممکن است در کش دستگاه بماند.</Text>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -488,42 +422,6 @@ const createStyles = (theme: AppTheme) => StyleSheet.create({
   exerciseSubtitle: {
     marginTop: theme.spacing.xxs,
     color: theme.colors.textSubtle,
-    fontFamily: "Vazirmatn_400Regular",
-    fontSize: theme.typography.caption.fontSize,
-    textAlign: "right",
-    writingDirection: "rtl",
-  },
-  favoriteButton: {
-    minHeight: 48,
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: theme.spacing.xs,
-    marginTop: theme.spacing.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.surface,
-  },
-  favoriteButtonSelected: {
-    borderColor: theme.colors.primaryMuted,
-    backgroundColor: theme.colors.primaryMuted,
-  },
-  favoriteButtonDisabled: {
-    opacity: 0.7,
-  },
-  favoriteButtonText: {
-    color: theme.colors.textMuted,
-    fontFamily: "Vazirmatn_500Medium",
-    fontSize: theme.typography.small.fontSize,
-    writingDirection: "rtl",
-  },
-  favoriteButtonTextSelected: {
-    color: theme.colors.primaryText,
-  },
-  favoriteError: {
-    marginTop: theme.spacing.xs,
-    color: theme.colors.danger,
     fontFamily: "Vazirmatn_400Regular",
     fontSize: theme.typography.caption.fontSize,
     textAlign: "right",

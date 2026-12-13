@@ -1,12 +1,12 @@
 # Feature plan
 
-This document lists product features and access rules. `ROADMAP.md` is the implementation checklist. The current Android app is already published on Myket and working. No backend, subscription integration, AI provider or SMS provider is implemented in this repository yet.
+This document lists product features and access rules. `ROADMAP.md` is the implementation checklist. The Android app is already published on Myket and working. This repository now includes a NestJS catalog and phone/password account API; subscription integration, an AI provider and an SMS provider are still planned.
 
 ## Current app baseline
 
-The published Myket app has a Persian, RTL exercise library, search and filters, exercise details, a device-local profile and favorites. Its SQLite exercise catalog contains 1,324 stable IDs. The local profile asks for a name and email but is **not** an online account. The current source checkout has media under root `media/`; the mobile resolver now points to a commit-pinned GitHub test release, while the local SQLite dataset remains. A NestJS read-only catalog API foundation exists; server authentication, subscription, training program, workout log, sleep or food diary, and model-backed coach do not yet exist.
+The published Myket build has a Persian, RTL exercise library, search and filters, exercise details, a device-local profile and favorites. Its SQLite exercise catalog contains 1,324 stable IDs. The new mobile source fetches catalog pages and details from the NestJS API, and uses the API's published media base URL. Its local profile, favorites and SQLite seed have been removed. Server phone/password authentication and terminal-only development verification are implemented; subscriptions, training programs, workout logs, sleep or food diaries, and a model-backed coach are still planned.
 
-The repository's media source is about **125 MB of GIFs** and **11 MB of images**; the mobile Persian catalog JSON is about **1.7 MB** (directory disk usage, not the exact APK size). Media is the main size driver. The test resolver uses the existing GitHub files; the public URLs returned successfully in a development network check, but real-device verification is still required. VPS storage is the later migration target. See [media delivery](MEDIA_DELIVERY.md). Decide how an existing local profile and favorites are linked, exported or kept local before changing onboarding or deleting local records.
+The repository's media source is about **125 MB of GIFs** and **11 MB of images**; the former bundled mobile Persian catalog JSON was about **1.7 MB**. Media is the main size driver. The API currently defaults to the existing commit-pinned GitHub files; real-device verification is still required. VPS storage is the later migration target. See [media delivery](MEDIA_DELIVERY.md). Existing installed builds may retain old local profile and favorites data on the device, but the new mobile source does not read it.
 
 ## Free and premium access
 

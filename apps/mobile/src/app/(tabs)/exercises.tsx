@@ -1,12 +1,11 @@
-import { memo, useCallback, useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View, ScrollView } from "react-native";
 import { Image } from "expo-image";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { EQUIPMENT_VALUES, EXERCISE_CATEGORIES } from "@gym-app/shared";
 import type { Equipment, ExerciseCategory } from "@gym-app/shared";
-import { getDatabase } from "../../database/client";
-import { listExercises, type ExerciseListItem as RepositoryExerciseListItem } from "../../database/exerciseRepository";
+import { listCatalogExercises, loadCatalogRelease, type CatalogListItem } from "../../features/exercises/catalog.api";
 import { resolveExerciseMediaAsset } from "../../features/exercises/exerciseMedia";
 import { useThemedStyles, type AppTheme } from "../../styles/useThemedStyles";
 import { useRouter } from "expo-router";
@@ -20,7 +19,7 @@ type EquipmentFilter = "all" | Equipment;
 
 const EQUIPMENT_FILTERS: readonly { value: EquipmentFilter; label: string }[] = [{ value: "all", label: "همهٔ تجهیزات" }, ...EQUIPMENT_VALUES.map((value) => ({ value, label: getExerciseLabel("equipment", value) }))];
 
-interface ExerciseListItem extends RepositoryExerciseListItem {
+interface ExerciseListItem extends CatalogListItem {
   imageAsset: string | null;
 }
 
@@ -76,29 +75,47 @@ export default function ExercisesScreen() {
   const [theme, styles] = useThemedStyles(createStyles);
   const [exercises, setExercises] = useState<ExerciseListItem[]>([]);
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState(false);
   const [hasError, setHasError] = useState(false);
+  const [total, setTotal] = useState(0);
+  const [mediaBaseUrl, setMediaBaseUrl] = useState("");
+  const generation = useRef(0);
   const [reloadKey, setReloadKey] = useState(0);
   const [selectedCategory, setSelectedCategory] = useState<CategoryFilter>("all");
   const [selectedEquipment, setSelectedEquipment] = useState<EquipmentFilter>("all");
 
   useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search.trim().slice(0, 100)), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => {
     let isMounted = true;
+    generation.current += 1;
 
     async function loadExercises(): Promise<void> {
       setIsLoading(true);
       setHasError(false);
+      setLoadMoreError(false);
+      setExercises([]);
+      setTotal(0);
 
       try {
-        const database = await getDatabase();
-        const rows = await listExercises(database);
-
-        const items: ExerciseListItem[] = rows.map((row) => ({
+        const [release, page] = await Promise.all([
+          loadCatalogRelease(),
+          listCatalogExercises({ search: debouncedSearch, category: selectedCategory === "all" ? undefined : selectedCategory, equipment: selectedEquipment === "all" ? undefined : selectedEquipment }),
+        ]);
+        const items: ExerciseListItem[] = page.items.map((row) => ({
           ...row,
-          imageAsset: resolveExerciseMediaAsset(row.image),
+          imageAsset: resolveExerciseMediaAsset(row.image, release.mediaBaseUrl),
         }));
         if (isMounted) {
           setExercises(items);
+          setTotal(page.total);
+          setMediaBaseUrl(release.mediaBaseUrl);
         }
       } catch (error: unknown) {
         console.error("Exercise list could not be loaded.", error);
@@ -118,34 +135,28 @@ export default function ExercisesScreen() {
     return () => {
       isMounted = false;
     };
-  }, [reloadKey]);
+  }, [reloadKey, debouncedSearch, selectedCategory, selectedEquipment]);
 
-  const filteredExercises = useMemo(() => {
-    const normalizedSearch = search.trim().toLocaleLowerCase();
-
-    return exercises.filter((exercise) => {
-      const searchableValues = [
-        exercise.name,
-        exercise.category,
-        exercise.bodyPart,
-        exercise.target,
-        exercise.muscleGroup,
-        getExerciseLabel("category", exercise.category),
-        getExerciseLabel("body_part", exercise.bodyPart),
-        getExerciseLabel("target", exercise.target),
-        getExerciseLabel("muscle", exercise.muscleGroup),
-        getExerciseLabel("equipment", exercise.equipment),
-      ]
-        .join(" ")
-        .toLocaleLowerCase();
-      const matchesSearch = normalizedSearch.length === 0 || searchableValues.includes(normalizedSearch);
-      const matchesCategory = selectedCategory === "all" || exercise.category === selectedCategory;
-
-      const matchesEquipment = selectedEquipment === "all" || exercise.equipment === selectedEquipment;
-
-      return matchesSearch && matchesCategory && matchesEquipment;
-    });
-  }, [exercises, search, selectedCategory, selectedEquipment]);
+  async function loadMore(): Promise<void> {
+    if (isLoadingMore || exercises.length >= total) return;
+    const requestGeneration = generation.current;
+    setIsLoadingMore(true);
+    setLoadMoreError(false);
+    try {
+      const page = await listCatalogExercises({
+        offset: exercises.length,
+        search: debouncedSearch,
+        category: selectedCategory === "all" ? undefined : selectedCategory,
+        equipment: selectedEquipment === "all" ? undefined : selectedEquipment,
+      });
+      if (generation.current === requestGeneration) setExercises((current) => [...current, ...page.items.map((item) => ({ ...item, imageAsset: resolveExerciseMediaAsset(item.image, mediaBaseUrl) }))]);
+    } catch (error: unknown) {
+      console.error("More exercises could not be loaded.", error);
+      if (generation.current === requestGeneration) setLoadMoreError(true);
+    } finally {
+      setIsLoadingMore(false);
+    }
+  }
 
   const renderExercise = useCallback(({ item }: { item: ExerciseListItem }) => <ExerciseCard item={item} />, []);
 
@@ -211,12 +222,12 @@ export default function ExercisesScreen() {
         ) : hasError ? (
           <View style={styles.stateContainer}>
             <Text style={styles.stateTitle}>بارگذاری انجام نشد</Text>
-            <Text style={styles.stateText}>دوباره تلاش کنید. اطلاعات تمرین‌ها به‌صورت محلی نگهداری می‌شوند.</Text>
+            <Text style={styles.stateText}>اتصال به اینترنت و آدرس API را بررسی کن و دوباره تلاش کن.</Text>
             <Pressable accessibilityRole="button" onPress={() => setReloadKey((current) => current + 1)} style={styles.retryButton}>
               <Text style={styles.retryButtonText}>تلاش دوباره</Text>
             </Pressable>
           </View>
-        ) : filteredExercises.length === 0 ? (
+        ) : exercises.length === 0 ? (
           <View style={styles.stateContainer}>
             <Text style={styles.stateTitle}>تمرینی پیدا نشد</Text>
             <Text style={styles.stateText}>عبارت جست‌وجو را تغییر دهید و دوباره امتحان کنید.</Text>
@@ -235,7 +246,7 @@ export default function ExercisesScreen() {
         ) : (
           <FlatList
             contentContainerStyle={styles.listContent}
-            data={filteredExercises}
+            data={exercises}
             keyExtractor={(item) => item.id}
             keyboardShouldPersistTaps="handled"
             initialNumToRender={10}
@@ -243,6 +254,11 @@ export default function ExercisesScreen() {
             windowSize={7}
             showsVerticalScrollIndicator={false}
             renderItem={renderExercise}
+            ListFooterComponent={exercises.length < total ? (
+              <Pressable accessibilityRole="button" disabled={isLoadingMore} onPress={() => void loadMore()} style={styles.retryButton}>
+                <Text style={styles.retryButtonText}>{isLoadingMore ? "در حال بارگذاری" : loadMoreError ? "بارگذاری نشد؛ تلاش دوباره" : "نمایش بیشتر"}</Text>
+              </Pressable>
+            ) : null}
           />
         )}
       </View>

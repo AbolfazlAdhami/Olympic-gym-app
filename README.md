@@ -2,11 +2,11 @@
 
 A Persian-first, RTL bodybuilding platform that combines an enriched exercise catalog, personalized training programs, gym workout logging, nutrition tracking, progress analytics, and an AI coaching layer.
 
-The current Android app is already published on Myket. The NestJS workspace provides public catalog endpoints and an initial unverified phone/password account flow using Prisma and PostgreSQL; SMS verification and recovery still need implementation. The mobile source now resolves exercise media from a commit-pinned GitHub test release. Exercise browsing stays free; each verified account is planned to receive one AI-assisted program for free, while later programs and tracking require a subscription. See the [roadmap](ROADMAP.md), [feature plan](docs/FEATURE_PLAN.md) and [media delivery plan](docs/MEDIA_DELIVERY.md).
+The current Android app is already published on Myket. The NestJS workspace provides public catalog endpoints and an initial unverified phone/password account flow using Prisma and PostgreSQL; SMS verification and recovery still need implementation. The mobile source now fetches catalog pages and exercise details from the API, with media cached by `expo-image` after viewing. The local SQLite database, local profile, and local favorites have been removed from the source; older installed builds may still contain their previous local data. Exercise browsing stays free; each verified account is planned to receive one AI-assisted program for free, while later programs and tracking require a subscription. See the [roadmap](ROADMAP.md), [feature plan](docs/FEATURE_PLAN.md) and [media delivery plan](docs/MEDIA_DELIVERY.md).
 
 ## Development setup
 
-The repository uses npm workspaces: `apps/mobile`, `apps/api` and `packages/shared`. Use the Node version in `.nvmrc`; run `npm install` at the repository root, then see the [API setup](apps/api/README.md). The mobile app uses Expo SDK 54. The API's read-only catalog is a backend foundation, not account registration yet.
+The repository uses npm workspaces: `apps/mobile`, `apps/api` and `packages/shared`. Use the Node version in `.nvmrc`; run `npm install` at the repository root, then see the [API setup](apps/api/README.md). The mobile app uses Expo SDK 54. Set `EXPO_PUBLIC_API_BASE_URL` as shown in [mobile environment example](apps/mobile/.env.example) before browsing the catalog or signing in.
 
 ## Product vision
 Build a trustworthy personal bodybuilding companion that can:

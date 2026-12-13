@@ -1,12 +1,12 @@
 # Gym App Development Roadmap
 
-This document records the earlier mobile implementation phases and work log. For the proposed next releases (phone accounts, programs, workout and habit tracking, and AI), use [ROADMAP.md](ROADMAP.md) and [docs/FEATURE_PLAN.md](docs/FEATURE_PLAN.md).
+This document records earlier mobile implementation phases and is historical. The current mobile source fetches exercises from the API and no longer contains SQLite, local onboarding, or local favorites. For the current setup, see [README.md](README.md) and [apps/api/README.md](apps/api/README.md).
 
-## Product direction
+## Original product direction (superseded)
 
 Refactor and complete the existing Persian-first Expo fitness app. Keep exercise text and structure usable offline in device SQLite, and bundle exercise images and GIFs as local assets. Store stable English enum keys and display Persian labels.
 
-## Current repository baseline
+## Earlier repository baseline (superseded)
 
 - npm workspaces monorepo is present at the repository root.
 - Expo SDK 54 app is present in `apps/mobile` and uses Expo Router.

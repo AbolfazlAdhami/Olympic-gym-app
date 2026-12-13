@@ -4,14 +4,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
-import {
-  loadAccountProfile,
-  requestPhoneVerification,
-  saveAccountProfile,
-  type AccountProfile,
-  type ProfileInput,
-} from "../features/account/account.api";
-import { loadAccount, logIn, logOut, verifyPhone } from "../features/account/account.slice";
+import { loadAccountProfile, requestPhoneVerification, saveAccountProfile, type AccountProfile, type ProfileInput } from "../features/account/account.api";
+import { logIn, logOut, verifyPhone } from "../features/account/account.slice";
 import { useAppDispatch, useAppSelector } from "../store";
 import { useThemedStyles, type AppTheme } from "../styles/useThemedStyles";
 
@@ -32,11 +26,6 @@ export default function AccountScreen() {
   const [heightCm, setHeightCm] = useState("");
   const [experience, setExperience] = useState<ProfileInput["experience"]>("beginner");
   const [goal, setGoal] = useState<ProfileInput["goal"]>("muscle_gain");
-
-  useEffect(() => {
-    if (status !== "idle") return;
-    void dispatch(loadAccount()).unwrap().catch(() => setError("اتصال به حساب برقرار نشد. دوباره تلاش کنید."));
-  }, [dispatch, status]);
 
   useEffect(() => {
     if (!user?.phoneVerifiedAt) return;
@@ -133,7 +122,7 @@ export default function AccountScreen() {
           <Text style={styles.link}>بازگشت</Text>
         </Pressable>
         <Text style={styles.title}>حساب المپیک</Text>
-        <Text style={styles.description}>پروفایل و علاقه‌مندی‌های فعلی روی همین دستگاه باقی می‌مانند.</Text>
+        <Text style={styles.description}>اطلاعات حساب و پروفایل تمرین از API بارگذاری می‌شوند.</Text>
         {busy || status === "loading" ? (
           <ActivityIndicator color={theme.colors.primary} />
         ) : user && !user.phoneVerifiedAt ? (
@@ -165,15 +154,7 @@ export default function AccountScreen() {
             <Text style={styles.description}>{profile ? "اطلاعات ثبت‌شده؛ می‌توانی ویرایش کنی." : "اطلاعات اولیه‌ات را کامل کن."}</Text>
             <Input accessibilityLabel="نام" onChangeText={setName} placeholder="اسم" inputStyle={styles.inputText} variant="outline" value={name} />
             <Input accessibilityLabel="سن" keyboardType="number-pad" onChangeText={setAge} placeholder="سن" inputStyle={styles.inputText} variant="outline" value={age} />
-            <Input
-              accessibilityLabel="قد به سانتی‌متر"
-              keyboardType="number-pad"
-              onChangeText={setHeightCm}
-              placeholder="قد (سانتی‌متر)"
-              inputStyle={styles.inputText}
-              variant="outline"
-              value={heightCm}
-            />
+            <Input accessibilityLabel="قد به سانتی‌متر" keyboardType="number-pad" onChangeText={setHeightCm} placeholder="قد (سانتی‌متر)" inputStyle={styles.inputText} variant="outline" value={heightCm} />
             <Text style={styles.text}>سابقهٔ تمرین</Text>
             {(
               [
@@ -213,16 +194,7 @@ export default function AccountScreen() {
         ) : (
           <View style={styles.panel}>
             <Text style={styles.text}>{mode === "login" ? "ورود" : "ساخت حساب"}</Text>
-            <Input
-              accessibilityLabel="شمارهٔ موبایل"
-              autoComplete="tel"
-              keyboardType="phone-pad"
-              onChangeText={setPhone}
-              placeholder="۰۹۱۲۳۴۵۶۷۸۹"
-              inputStyle={styles.inputText}
-              variant="outline"
-              value={phone}
-            />
+            <Input accessibilityLabel="شمارهٔ موبایل" autoComplete="tel" keyboardType="phone-pad" onChangeText={setPhone} placeholder="۰۹۱۲۳۴۵۶۷۸۹" inputStyle={styles.inputText} variant="outline" value={phone} />
             <Input
               accessibilityLabel="رمز عبور"
               autoComplete={mode === "login" ? "current-password" : "new-password"}
@@ -255,17 +227,18 @@ export default function AccountScreen() {
   );
 }
 
-const createStyles = (theme: AppTheme) => StyleSheet.create({
-  page: { flex: 1, backgroundColor: theme.colors.background },
-  content: { padding: 24, gap: 20 },
-  title: { color: theme.colors.text, fontSize: 26, fontFamily: "Vazirmatn_700Bold", textAlign: "right" },
-  description: { color: theme.colors.textMuted, fontFamily: "Vazirmatn_400Regular", textAlign: "right" },
-  panel: { padding: 20, backgroundColor: theme.colors.surface, borderRadius: 16, gap: 16 },
-  text: { color: theme.colors.text, fontFamily: "Vazirmatn_600SemiBold", textAlign: "right" },
-  input: { borderWidth: 1, borderColor: theme.colors.border, color: theme.colors.text, borderRadius: 10, padding: 14, textAlign: "right", fontFamily: "Vazirmatn_400Regular" },
-  inputText: { textAlign: "right", fontFamily: "Vazirmatn_400Regular" },
-  button: { backgroundColor: theme.colors.primary, padding: 14, borderRadius: 10, alignItems: "center" },
-  buttonText: { color: theme.colors.onPrimary, fontFamily: "Vazirmatn_700Bold" },
-  link: { color: theme.colors.primaryText, fontFamily: "Vazirmatn_500Medium", textAlign: "right" },
-  error: { color: theme.colors.danger, textAlign: "right", fontFamily: "Vazirmatn_400Regular" },
-});
+const createStyles = (theme: AppTheme) =>
+  StyleSheet.create({
+    page: { flex: 1, backgroundColor: theme.colors.background },
+    content: { padding: 24, gap: 20 },
+    title: { color: theme.colors.text, fontSize: 26, fontFamily: "Vazirmatn_700Bold", textAlign: "right" },
+    description: { color: theme.colors.textMuted, fontFamily: "Vazirmatn_400Regular", textAlign: "right" },
+    panel: { padding: 20, backgroundColor: theme.colors.surface, borderRadius: 16, gap: 16 },
+    text: { color: theme.colors.text, fontFamily: "Vazirmatn_600SemiBold", textAlign: "right" },
+    input: { borderWidth: 1, borderColor: theme.colors.border, color: theme.colors.text, borderRadius: 10, padding: 14, textAlign: "right", fontFamily: "Vazirmatn_400Regular" },
+    inputText: { textAlign: "right", fontFamily: "Vazirmatn_400Regular" },
+    button: { backgroundColor: theme.colors.primary, padding: 14, borderRadius: 10, alignItems: "center" },
+    buttonText: { color: theme.colors.onPrimary, fontFamily: "Vazirmatn_700Bold" },
+    link: { color: theme.colors.primaryText, fontFamily: "Vazirmatn_500Medium", textAlign: "right" },
+    error: { color: theme.colors.danger, textAlign: "right", fontFamily: "Vazirmatn_400Regular" },
+  });
