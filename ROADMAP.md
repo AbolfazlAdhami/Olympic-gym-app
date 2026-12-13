@@ -18,6 +18,8 @@ This is the short entry checklist for M1, not a separate feature milestone that 
 
 ### API and identity
 
+In progress: Prisma models for users/sessions, phone/password signup/login and a separate mobile account screen. Database provisioning is pending. These accounts stay unverified. SMS ownership verification, recovery, production abuse controls, device tests and release checks remain open, so the M1 exit criteria are not met.
+
 - [ ] Set up a NestJS modular API, PostgreSQL, migrations, HTTPS, environment secrets, backups, logs without sensitive payloads and health checks on the VPS.
 - [ ] Choose phone sign-in (password, OTP or both), launch countries, SMS provider, verification and account recovery. Normalize phone numbers and handle Persian digits.
 - [ ] Implement signup, phone verification, login, refresh/revocation and logout; protect user-owned routes and limit abuse.

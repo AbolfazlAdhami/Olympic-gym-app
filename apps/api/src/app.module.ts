@@ -1,11 +1,13 @@
-import { Controller, Get, Module } from "@nestjs/common";
-import { CatalogController } from "./catalog/catalog.controller.js";
-import { CatalogService } from "./catalog/catalog.service.js";
+import { Module } from "@nestjs/common";
+import { CatalogModule } from "./catalog/catalog.module.js";
+import { PrismaModule } from "./lib/prisma.module.js";
+import { AuthModule } from "./auth/auth.module.js";
+import { HealthModule } from "./health/health.module.js";
+import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
+import { APP_GUARD } from "@nestjs/core";
 
-@Controller("health")
-class HealthController {
-  @Get() get() { return { status: "ok" }; }
-}
-
-@Module({ controllers: [HealthController, CatalogController], providers: [CatalogService] })
+@Module({
+  imports: [PrismaModule, HealthModule, CatalogModule, AuthModule, ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }])],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+})
 export class AppModule {}

@@ -1,7 +1,8 @@
 import "reflect-metadata";
 import { HttpAdapterHost, NestFactory } from "@nestjs/core";
 import { AppModule } from "./app.module.js";
-import { ApiEnvelopeInterceptor, ApiExceptionFilter } from "./api-envelope.js";
+import { ApiEnvelopeInterceptor } from "./common/interceptors/api-envelope.interceptor.js";
+import { ApiExceptionFilter } from "./common/filters/api-exception.filter.js";
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);

@@ -4,11 +4,14 @@ This is a conceptual model. Final fields, constraints, normalization, and migrat
 
 ## Identity
 - User
+- AuthSession (hashed opaque access/refresh tokens, expiry and revocation)
 - UserSettings
 - FitnessProfile
 - ConsentRecord
 
 Fitness profile may include goal, experience, available training days, session duration, equipment access, preferences, limitations, and optional body metrics. Collect only information needed for the feature.
+
+The first persisted Prisma models are `User` (UUID, unique E.164 phone, password hash, nullable verification timestamp, timestamps) and `AuthSession` (user-owned, hashed rotating tokens, expiry and revocation). They are separate from the existing device-local SQLite `users` table. There is no automatic profile or favorites migration.
 
 ## Exercise catalog
 - Exercise

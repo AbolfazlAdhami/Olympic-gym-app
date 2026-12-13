@@ -2,7 +2,7 @@
 
 A Persian-first, RTL bodybuilding platform that combines an enriched exercise catalog, personalized training programs, gym workout logging, nutrition tracking, progress analytics, and an AI coaching layer.
 
-The current Android app is already published on Myket. A new NestJS workspace provides public catalog endpoints, and the mobile source now resolves exercise media from a commit-pinned GitHub test release. Phone accounts, subscription and AI programs remain planned. Exercise browsing stays free; each verified account is planned to receive one AI-assisted program for free, while later programs and tracking require a subscription. See the [roadmap](ROADMAP.md), [feature plan](docs/FEATURE_PLAN.md) and [media delivery plan](docs/MEDIA_DELIVERY.md).
+The current Android app is already published on Myket. The NestJS workspace provides public catalog endpoints and an initial unverified phone/password account flow using Prisma and PostgreSQL; SMS verification and recovery still need implementation. The mobile source now resolves exercise media from a commit-pinned GitHub test release. Exercise browsing stays free; each verified account is planned to receive one AI-assisted program for free, while later programs and tracking require a subscription. See the [roadmap](ROADMAP.md), [feature plan](docs/FEATURE_PLAN.md) and [media delivery plan](docs/MEDIA_DELIVERY.md).
 
 ## Development setup
 

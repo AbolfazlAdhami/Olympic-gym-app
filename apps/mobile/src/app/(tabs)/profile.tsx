@@ -226,6 +226,9 @@ export default function ProfileScreen() {
           <View>
             <Text style={styles.eyebrow}>فضای شخصی</Text>
             <Text style={styles.pageTitle}>پروفایل من</Text>
+            <Pressable accessibilityRole="button" onPress={() => router.push("/account")} style={styles.retryButton}>
+              <Text style={styles.retryButtonText}>ورود یا ساخت حساب المپیک</Text>
+            </Pressable>
             {profile !== null ? (
               <>
                 <View style={styles.profileCard}>

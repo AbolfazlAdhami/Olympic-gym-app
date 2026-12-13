@@ -32,7 +32,12 @@
     "experiments": {
       "typedRoutes": true
     },
-    "plugins": ["expo-sqlite", "expo-router", "expo-font"],
+    "plugins": [
+      "expo-sqlite",
+      "expo-router",
+      "expo-font",
+      "expo-secure-store"
+    ],
     "extra": {
       "router": {},
       "eas": {
