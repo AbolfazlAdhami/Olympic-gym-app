@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "."
+  },
+  "include": ["prisma/**/*.ts", "src/catalog/catalog-data.ts", "src/catalog/catalog-schema.ts"],
+  "exclude": []
+}

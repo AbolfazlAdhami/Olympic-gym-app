@@ -6,7 +6,7 @@ The current Android app is already published on Myket. The NestJS workspace prov
 
 ## Development setup
 
-The repository uses npm workspaces: `apps/mobile`, `apps/api` and `packages/shared`. Use the Node version in `.nvmrc`; run `npm install` at the repository root, then see the [API setup](apps/api/README.md). The mobile app uses Expo SDK 54. Set `EXPO_PUBLIC_API_BASE_URL` as shown in [mobile environment example](apps/mobile/.env.example) before browsing the catalog or signing in.
+The repository uses npm workspaces: `apps/mobile`, `apps/api` and `packages/shared`. Use the Node version in `.nvmrc`; run `npm install` at the repository root, then see the [API setup](apps/api/README.md). For local PostgreSQL 17 use `npm run db:up`, `npm run db:ready` and `npm run db:down`; `npm run db:seed:check` validates exercise data without writing to a database. The mobile app uses Expo SDK 54. Set `EXPO_PUBLIC_API_BASE_URL` as shown in [mobile environment example](apps/mobile/.env.example) before browsing the catalog or signing in.
 
 ## Product vision
 Build a trustworthy personal bodybuilding companion that can:

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.com/schemas/exercises.fa.schema.json",
+  "$id": "urn:olympic:exercise:fa:v1",
   "title": "Persian Fitness Exercises Dataset",
   "description": "Fitness exercises dataset with Persian name and instructions; classification values remain in English.",
   "type": "array",
@@ -62,33 +62,158 @@
           ]
         },
         "equipment": {
-          "$ref": "#/$defs/nonEmptyString"
+          "type": "string",
+          "enum": [
+            "assisted",
+            "band",
+            "barbell",
+            "body weight",
+            "bosu ball",
+            "cable",
+            "dumbbell",
+            "elliptical machine",
+            "ez barbell",
+            "hammer",
+            "kettlebell",
+            "leverage machine",
+            "medicine ball",
+            "olympic barbell",
+            "resistance band",
+            "roller",
+            "rope",
+            "skierg machine",
+            "sled machine",
+            "smith machine",
+            "stability ball",
+            "stationary bike",
+            "stepmill machine",
+            "tire",
+            "trap bar",
+            "upper body ergometer",
+            "weighted",
+            "wheel roller"
+          ]
         },
         "instructions": {
           "$ref": "#/$defs/instructions"
         },
         "muscle_group": {
-          "$ref": "#/$defs/nonEmptyString"
+          "type": "string",
+          "enum": [
+            "abdominals",
+            "ankle stabilizers",
+            "ankles",
+            "biceps",
+            "calves",
+            "chest",
+            "core",
+            "deltoids",
+            "forearms",
+            "glutes",
+            "hamstrings",
+            "hands",
+            "hip flexors",
+            "latissimus dorsi",
+            "lats",
+            "lower back",
+            "obliques",
+            "quadriceps",
+            "rhomboids",
+            "rotator cuff",
+            "shoulders",
+            "soleus",
+            "trapezius",
+            "traps",
+            "triceps",
+            "upper back",
+            "wrist extensors",
+            "wrist flexors",
+            "wrists"
+          ]
         },
         "secondary_muscles": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/nonEmptyString"
+            "type": "string",
+            "enum": [
+              "abdominals",
+              "ankle stabilizers",
+              "ankles",
+              "back",
+              "biceps",
+              "brachialis",
+              "calves",
+              "chest",
+              "core",
+              "deltoids",
+              "feet",
+              "forearms",
+              "glutes",
+              "grip muscles",
+              "groin",
+              "hamstrings",
+              "hands",
+              "hip flexors",
+              "inner thighs",
+              "latissimus dorsi",
+              "lats",
+              "lower abs",
+              "lower back",
+              "obliques",
+              "quadriceps",
+              "rear deltoids",
+              "rhomboids",
+              "rotator cuff",
+              "shins",
+              "shoulders",
+              "soleus",
+              "sternocleidomastoid",
+              "trapezius",
+              "traps",
+              "triceps",
+              "upper back",
+              "upper chest",
+              "wrist extensors",
+              "wrist flexors",
+              "wrists"
+            ]
           }
         },
         "target": {
-          "$ref": "#/$defs/nonEmptyString"
+          "type": "string",
+          "enum": [
+            "abductors",
+            "abs",
+            "adductors",
+            "biceps",
+            "calves",
+            "cardiovascular system",
+            "delts",
+            "forearms",
+            "glutes",
+            "hamstrings",
+            "lats",
+            "levator scapulae",
+            "pectorals",
+            "quads",
+            "serratus anterior",
+            "spine",
+            "traps",
+            "triceps",
+            "upper back"
+          ]
         },
         "media_id": {
-          "$ref": "#/$defs/nonEmptyString"
+          "type": "string",
+          "pattern": "^[A-Za-z0-9]{7}$"
         },
         "image": {
           "type": "string",
-          "pattern": "^images/.+\\.(jpg|jpeg|png)$"
+          "pattern": "^images/[0-9]{4}-[A-Za-z0-9]{7}\\.(?:jpg|jpeg|png)$"
         },
         "gif_url": {
           "type": "string",
-          "pattern": "^videos/.+\\.gif$"
+          "pattern": "^videos/[0-9]{4}-[A-Za-z0-9]{7}\\.gif$"
         },
         "created_at": {
           "type": "string",
@@ -111,5 +236,6 @@
         "created_at"
       ]
     }
-  }
+  },
+  "minItems": 1
 }

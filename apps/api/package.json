@@ -6,8 +6,10 @@
   "scripts": {
     "dev": "tsc -p tsconfig.json && node dist/main.js",
     "generate": "prisma generate",
+    "seed:check": "node --import tsx prisma/seed-exercises.ts --check",
+    "seed": "prisma db seed",
     "start": "node dist/main.js",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.seed.json --noEmit",
     "build": "tsc -p tsconfig.json",
     "test": "node --import tsx --test src/**/*.test.ts src/**/**/*.test.ts"
   },
@@ -24,6 +26,8 @@
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
     "prisma": "^6.19.0",
     "tsx": "^4.19.2",
     "typescript": "~5.9.2"

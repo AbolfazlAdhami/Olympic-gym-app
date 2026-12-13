@@ -1,0 +1,20 @@
+model Exercise {
+  id               String   @id @db.VarChar(4)
+  name             String   @db.VarChar(160)
+  category         String   @db.VarChar(32)
+  bodyPart         String   @map("body_part") @db.VarChar(32)
+  equipment        String   @db.VarChar(48)
+  instructions     String[] @default([])
+  muscleGroup      String   @map("muscle_group") @db.VarChar(48)
+  secondaryMuscles String[] @default([]) @map("secondary_muscles")
+  target           String   @db.VarChar(48)
+  mediaId          String   @unique @map("media_id") @db.VarChar(32)
+  image            String   @db.VarChar(255)
+  gifUrl           String   @map("gif_url") @db.VarChar(255)
+  sourceCreatedAt  DateTime @map("source_created_at") @db.Timestamptz(6)
+
+  @@index([category])
+  @@index([equipment])
+  @@index([name])
+  @@map("exercises")
+}

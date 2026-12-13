@@ -9,16 +9,24 @@ Use the Node version in `.nvmrc`. From the repository root:
 ```sh
 nvm use
 npm install
-DATABASE_URL=postgres://gym:gym@localhost:5432/gym npm run generate -w @gym-app/api
-docker compose up -d postgres
+npm run db:up
+npm run db:ready
 cp apps/api/.env.example apps/api/.env
 set -a; . apps/api/.env; set +a
+npm run generate -w @gym-app/api
+npm run db:seed:check
 npm run dev:api
 ```
 
 `dev:api` compiles the API before starting it; restart the command after source changes. Nest's dependency injection and class-based DTO validation require TypeScript decorator metadata in the running code.
 
-`DATABASE_URL` is required when the API starts. Prisma datasource and generator live in `prisma/schema.prisma` and the models live in `prisma/models/`. `prisma.config.ts` points Prisma CLI at the entire `prisma/` directory; run `npm run generate -w @gym-app/api` after model changes. There is no migration or automatic schema provisioning. For a disposable **local development** database, run `npm exec -w @gym-app/api -- prisma db push` from the repository root before starting the API. Review schema changes separately before applying them to any database with existing data. PostgreSQL data stays in the Compose volume. Set environment variables in the process environment when deploying; do not commit `.env`.
+`db:up` starts PostgreSQL 17 and waits for its health check; `db:ready` checks it again and `db:down` stops Compose without deleting volumes. The port, user, password and database can be changed with `POSTGRES_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB`; the defaults are for local development only and match `apps/api/.env.example`. The new `gym-postgres17` volume deliberately does not reuse the old PostgreSQL 16 volume. Existing PostgreSQL 16 data remains in its old volume and is **not migrated** by this change. Do not remove that volume until you have a separate, verified upgrade plan.
+
+`DATABASE_URL` is required when the API starts. Prisma datasource and generator live in `prisma/schema.prisma` and the models live in `prisma/models/`. `prisma.config.ts` points Prisma CLI at the entire `prisma/` directory; run `npm run generate -w @gym-app/api` after model changes. No migration or database provisioning runs automatically. For a **disposable local database**, review the model first, then explicitly run `npm exec -w @gym-app/api -- prisma db push` to create the tables. Do not run `db push` against an existing database without reviewing its proposed changes. Set environment variables in the process environment when deploying; do not commit `.env`.
+
+## Exercise seed
+
+`data/exercises.fa.json` remains the published catalog source. `data/exercises.fa.schema.json` checks its fields and classification values; `prisma/models/exercise.prisma` defines the future PostgreSQL copy with stable four-character IDs and relative media paths. `npm run db:seed:check` validates the source and prints its checksum without contacting PostgreSQL. Once the reviewed schema exists in your database, `npm run db:seed` validates again and upserts records in batches. Rerunning it updates existing IDs and does not delete records absent from the source. The public catalog API still reads the JSON file; switching the API to PostgreSQL is a separate step.
 
 | Route | Purpose |
 | --- | --- |
