@@ -1,6 +1,6 @@
 import { ConflictException, Injectable, UnauthorizedException } from "@nestjs/common";
 import { createHash, randomBytes } from "node:crypto";
-import { Prisma } from "@prisma/client";
+import { Prisma } from "../generated/prisma/client.js";
 import { PrismaService } from "../lib/prisma.service.js";
 import { UsersRepository } from "../users/users.repository.js";
 import { toPublicUser } from "../users/user.model.js";

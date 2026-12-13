@@ -1,4 +1,4 @@
-import { TrainingExperience, TrainingGoal } from "@prisma/client";
+import { TrainingExperience, TrainingGoal } from "../../generated/prisma/client.js";
 import { IsEnum, IsInt, IsString, Length, Max, Min } from "class-validator";
 
 export class SaveProfileDto {

@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { PrismaClient, type Prisma } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient, type Prisma } from "../src/generated/prisma/client.js";
 import { defaultCatalogPath, loadCatalog, type CatalogExercise } from "../src/catalog/catalog-data.js";
 import { validateSeedCatalog } from "../src/catalog/catalog-schema.js";
 
@@ -40,14 +41,16 @@ async function main(): Promise<void> {
   if (!process.env.DATABASE_URL && existsSync(envFile)) process.loadEnvFile(envFile);
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required to seed exercises");
 
-  const prisma = new PrismaClient();
+  const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
   try {
     for (let offset = 0; offset < exercises.length; offset += BATCH_SIZE) {
       const batch = exercises.slice(offset, offset + BATCH_SIZE);
-      await prisma.$transaction(batch.map((exercise) => {
-        const { id, ...fields } = exerciseData(exercise);
-        return prisma.exercise.upsert({ where: { id }, create: { id, ...fields }, update: fields });
-      }));
+      await prisma.$transaction(
+        batch.map((exercise) => {
+          const { id, ...fields } = exerciseData(exercise);
+          return prisma.exercise.upsert({ where: { id }, create: { id, ...fields }, update: fields });
+        }),
+      );
       console.log(`Seeded ${Math.min(offset + BATCH_SIZE, exercises.length)}/${exercises.length} exercises.`);
     }
   } finally {
