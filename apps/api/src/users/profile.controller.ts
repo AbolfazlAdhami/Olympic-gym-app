@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Put, Req, UnauthorizedException, UseGuards } from "@nestjs/common";
 import { SessionGuard } from "../auth/auth.controller.js";
 import { ProfileService } from "./profile.service.js";
+import { SaveProfileDto } from "./dto/save-profile.dto.js";
 
 type ProfileRequest = { user?: { id: string } };
 
@@ -16,7 +17,7 @@ export class ProfileController {
   }
 
   @Put()
-  save(@Req() request: ProfileRequest, @Body() body: unknown) {
+  save(@Req() request: ProfileRequest, @Body() body: SaveProfileDto) {
     if (!request.user) throw new UnauthorizedException();
     return this.profile.save(request.user.id, body);
   }
