@@ -1,20 +1,7 @@
+import { palettes } from "../styles/palettes";
+
 export const theme = {
-  colors: {
-    background: "#101310",
-    surface: "#171C18",
-    surfaceRaised: "#202720",
-    border: "#2B342C",
-    primary: "#B6FF52",
-    primaryPressed: "#98E63A",
-    primaryMuted: "#344725",
-    secondary: "#75E3A0",
-    text: "#F4F7F1",
-    textMuted: "#A8B1A5",
-    textSubtle: "#778276",
-    danger: "#FF6B6B",
-    warning: "#FFD166",
-    overlay: "rgba(0, 0, 0, 0.64)",
-  },
+  colors: palettes.dark,
   spacing: {
     xxs: 4,
     xs: 8,

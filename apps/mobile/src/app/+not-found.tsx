@@ -2,9 +2,10 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { theme } from "../theme/tokens";
+import { useThemedStyles, type AppTheme } from "../styles/useThemedStyles";
 
 export default function NotFoundScreen() {
+  const [theme, styles] = useThemedStyles(createStyles);
   const router = useRouter();
 
   return (
@@ -25,7 +26,7 @@ export default function NotFoundScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: theme.colors.background,
@@ -77,7 +78,7 @@ const styles = StyleSheet.create({
     opacity: 0.82,
   },
   buttonText: {
-    color: theme.colors.background,
+    color: theme.colors.onPrimary,
     fontFamily: "Vazirmatn_600SemiBold",
     fontSize: theme.typography.small.fontSize,
   },

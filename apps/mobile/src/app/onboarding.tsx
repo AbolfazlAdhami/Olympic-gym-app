@@ -5,9 +5,10 @@ import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { getDatabase } from "../database/client";
 import { ProfileAlreadyExistsError, ProfileInputError, registerLocalProfile } from "../database/profileRepository";
-import { theme } from "../theme/tokens";
+import { useThemedStyles, type AppTheme } from "../styles/useThemedStyles";
 
 export default function OnboardingScreen() {
+  const [theme, styles] = useThemedStyles(createStyles);
   const router = useRouter();
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
@@ -53,7 +54,7 @@ export default function OnboardingScreen() {
 
           <View style={styles.hero}>
             <View style={styles.heroMark}>
-              <Ionicons color={theme.colors.background} name="barbell" size={30} />
+              <Ionicons color={theme.colors.onPrimary} name="barbell" size={30} />
             </View>
             <Text style={styles.eyebrow}>به جمع ما خوش آمدی</Text>
             <Text style={styles.title}>تمرین آگاهانه،{`\n`}از همین‌جا شروع می‌شود.</Text>
@@ -126,8 +127,8 @@ export default function OnboardingScreen() {
               onPress={() => void createProfile()}
               style={({ pressed }) => [styles.submitButton, pressed && styles.submitButtonPressed, isSubmitting && styles.submitButtonDisabled]}
             >
-              {isSubmitting ? <ActivityIndicator color={theme.colors.background} size="small" /> : null}
-              {!isSubmitting ? <Ionicons color={theme.colors.background} name="arrow-back" size={18} /> : null}
+              {isSubmitting ? <ActivityIndicator color={theme.colors.onPrimary} size="small" /> : null}
+              {!isSubmitting ? <Ionicons color={theme.colors.onPrimary} name="arrow-back" size={18} /> : null}
               <Text style={styles.submitButtonText}>{isSubmitting ? "در حال ساخت پروفایل" : "ساخت پروفایل و شروع"}</Text>
             </Pressable>
 
@@ -142,7 +143,7 @@ export default function OnboardingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: theme.colors.background,
@@ -202,7 +203,7 @@ const styles = StyleSheet.create({
   },
   eyebrow: {
     marginBottom: theme.spacing.xs,
-    color: theme.colors.primary,
+    color: theme.colors.primaryText,
     fontFamily: "Vazirmatn_600SemiBold",
     fontSize: theme.typography.caption.fontSize,
     writingDirection: "rtl",
@@ -321,7 +322,7 @@ const styles = StyleSheet.create({
     opacity: 0.75,
   },
   submitButtonText: {
-    color: theme.colors.background,
+    color: theme.colors.onPrimary,
     fontFamily: "Vazirmatn_600SemiBold",
     fontSize: theme.typography.small.fontSize,
     writingDirection: "rtl",

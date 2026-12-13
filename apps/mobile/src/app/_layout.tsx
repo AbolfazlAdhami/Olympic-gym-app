@@ -3,12 +3,16 @@ import { Animated, Image, Pressable, StyleSheet, Text, View } from "react-native
 import { useFonts, Vazirmatn_400Regular, Vazirmatn_500Medium, Vazirmatn_600SemiBold, Vazirmatn_700Bold } from "@expo-google-fonts/vazirmatn";
 import { Stack, type ErrorBoundaryProps } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { Provider } from "react-redux";
+import { ModeProvider } from "../providers/mode-provider";
 import { initializeAppDatabase } from "../database/bootstrap";
-import { theme } from "../theme/tokens";
+import { store } from "../store";
+import { useThemedStyles, type AppTheme } from "../styles/useThemedStyles";
 
 type BootstrapState = "loading" | "ready" | "error";
 
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  const [, styles] = useThemedStyles(createStyles);
   console.error("An unexpected screen error occurred.", error);
 
   return (
@@ -21,7 +25,8 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
     </View>
   );
 }
-export default function RootLayout() {
+function AppLayout() {
+  const [theme, styles] = useThemedStyles(createStyles);
   const [fontsLoaded, fontError] = useFonts({
     Vazirmatn_400Regular,
     Vazirmatn_500Medium,
@@ -91,7 +96,7 @@ export default function RootLayout() {
 
   return (
     <>
-      <StatusBar style="light" />
+      <StatusBar style="auto" />
       {appReady ? (
         <Stack
           screenOptions={{
@@ -114,46 +119,56 @@ export default function RootLayout() {
                   <Text style={styles.buttonText}>تلاش دوباره</Text>
                 </Pressable>
               </>
-            ) : (
-              <>
-                <Image
-                  accessibilityLabel="لوگوی اپلیکیشن المپیک"
-                  source={require("../../assets/icon.png")}
-                  style={styles.logo}
-                />
-                <Text style={styles.title}>در حال آماده‌سازی کتابخانه</Text>
-                <Text style={styles.description}>اطلاعات تمرین‌ها برای استفادهٔ آفلاین آماده می‌شوند.</Text>
-                <View
-                  accessibilityLabel="در حال آماده‌سازی اطلاعات تمرین‌ها"
-                  accessibilityRole="progressbar"
-                  style={styles.progressTrack}
-                >
-                  <Animated.View
-                    style={[
-                      styles.progressIndicator,
-                      {
-                        transform: [
-                          {
-                            translateX: progressPosition.interpolate({
-                              inputRange: [0, 1],
-                              outputRange: [-148, 148],
-                            }),
-                          },
-                        ],
-                      },
-                    ]}
+              ) : (
+                <>
+                  <Image
+                    accessibilityLabel="لوگوی اپلیکیشن المپیک"
+                    source={require("../../assets/icon.png")}
+                    style={styles.logo}
                   />
-                </View>
-              </>
-            )}
+                  <Text style={styles.title}>در حال آماده‌سازی کتابخانه</Text>
+                  <Text style={styles.description}>اطلاعات تمرین‌ها برای استفادهٔ آفلاین آماده می‌شوند.</Text>
+                  <View
+                    accessibilityLabel="در حال آماده‌سازی اطلاعات تمرین‌ها"
+                    accessibilityRole="progressbar"
+                    style={styles.progressTrack}
+                  >
+                    <Animated.View
+                      style={[
+                        styles.progressIndicator,
+                        {
+                          transform: [
+                            {
+                              translateX: progressPosition.interpolate({
+                                inputRange: [0, 1],
+                                outputRange: [-148, 148],
+                              }),
+                            },
+                          ],
+                        },
+                      ]}
+                    />
+                  </View>
+                </>
+              )}
+            </View>
           </View>
-        </View>
-      )}
+        )}
     </>
   );
 }
 
-const styles = StyleSheet.create({
+export default function RootLayout() {
+  return (
+    <Provider store={store}>
+      <ModeProvider defaultMode="system">
+        <AppLayout />
+      </ModeProvider>
+    </Provider>
+  );
+}
+
+const createStyles = (theme: AppTheme) => StyleSheet.create({
   container: {
     flex: 1,
     alignItems: "center",
@@ -163,7 +178,7 @@ const styles = StyleSheet.create({
   },
   brand: {
     marginBottom: theme.spacing.xl,
-    color: theme.colors.primary,
+    color: theme.colors.primaryText,
     fontFamily: "Vazirmatn_700Bold",
     fontSize: theme.typography.small.fontSize,
     letterSpacing: 4,
@@ -229,7 +244,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.primary,
   },
   buttonText: {
-    color: theme.colors.background,
+    color: theme.colors.onPrimary,
     fontFamily: "Vazirmatn_500Medium",
     fontSize: theme.typography.small.fontSize,
     writingDirection: "rtl",

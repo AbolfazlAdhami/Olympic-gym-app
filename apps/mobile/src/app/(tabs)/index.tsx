@@ -7,8 +7,8 @@ import { EXERCISE_CATEGORIES } from "@gym-app/shared";
 import type { ExerciseCategory } from "@gym-app/shared";
 import { getDatabase } from "../../database/client";
 import { getActiveProfile } from "../../database/profileRepository";
-import { theme } from "../../theme/tokens";
-import { getExerciseLabel } from "../../types/exercise-labels.fa";
+import { useThemedStyles, type AppTheme } from "../../styles/useThemedStyles";
+import { getExerciseLabel } from "../../features/exercises/exercise-labels.fa";
 
 interface CategorySummary {
   category: ExerciseCategory;
@@ -29,6 +29,7 @@ function isExerciseCategory(value: string): value is ExerciseCategory {
 }
 
 export default function HomeScreen() {
+  const [theme, styles] = useThemedStyles(createStyles);
   const router = useRouter();
   const [exerciseCount, setExerciseCount] = useState<number | null>(null);
   const [categoryCount, setCategoryCount] = useState<number | null>(null);
@@ -100,13 +101,13 @@ export default function HomeScreen() {
 
         <View style={styles.hero}>
           <View style={styles.heroIcon}>
-            <Ionicons color={theme.colors.background} name="barbell" size={22} />
+            <Ionicons color={theme.colors.onPrimary} name="barbell" size={22} />
           </View>
           <Text style={styles.eyebrow}>کتابخانهٔ تمرین فارسی</Text>
           <Text style={styles.headline}>تمرین بعدی‌ات{`\n`}از اینجا شروع می‌شود.</Text>
           <Text style={styles.description}>حرکت‌ها را پیدا کن، روش اجرای درست را ببین و با آگاهی تمرین کن.</Text>
           <Pressable accessibilityRole="button" onPress={openExercises} style={({ pressed }) => [styles.primaryButton, pressed && styles.primaryButtonPressed]}>
-            <Ionicons color={theme.colors.background} name="arrow-back" size={18} />
+            <Ionicons color={theme.colors.onPrimary} name="arrow-back" size={18} />
             <Text style={styles.primaryButtonText}>رفتن به تمرین‌ها</Text>
           </Pressable>
         </View>
@@ -177,7 +178,7 @@ export default function HomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: theme.colors.background,
@@ -256,7 +257,7 @@ const styles = StyleSheet.create({
   },
   eyebrow: {
     marginBottom: theme.spacing.xs,
-    color: theme.colors.primary,
+    color: theme.colors.primaryText,
     fontFamily: "Vazirmatn_600SemiBold",
     fontSize: theme.typography.caption.fontSize,
     textAlign: "right",
@@ -296,7 +297,7 @@ const styles = StyleSheet.create({
     opacity: 0.9,
   },
   primaryButtonText: {
-    color: theme.colors.background,
+    color: theme.colors.onPrimary,
     fontFamily: "Vazirmatn_600SemiBold",
     fontSize: theme.typography.small.fontSize,
     writingDirection: "rtl",
@@ -325,7 +326,7 @@ const styles = StyleSheet.create({
     writingDirection: "rtl",
   },
   statValue: {
-    color: theme.colors.primary,
+    color: theme.colors.primaryText,
     fontFamily: "Vazirmatn_700Bold",
     fontSize: theme.typography.title.fontSize,
   },
@@ -365,7 +366,7 @@ const styles = StyleSheet.create({
     paddingLeft: theme.spacing.xs,
   },
   seeAllText: {
-    color: theme.colors.primary,
+    color: theme.colors.primaryText,
     fontFamily: "Vazirmatn_500Medium",
     fontSize: theme.typography.caption.fontSize,
     writingDirection: "rtl",
@@ -449,7 +450,7 @@ const styles = StyleSheet.create({
     writingDirection: "rtl",
   },
   retryText: {
-    color: theme.colors.primary,
+    color: theme.colors.primaryText,
     fontFamily: "Vazirmatn_600SemiBold",
     fontSize: theme.typography.small.fontSize,
     writingDirection: "rtl",

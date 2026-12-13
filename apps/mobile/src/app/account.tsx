@@ -1,28 +1,29 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
+import { Button } from "../components/ui/button";
+import { Input } from "../components/ui/input";
 import {
-  authenticate,
-  confirmPhoneVerification,
-  currentAccount,
   loadAccountProfile,
   requestPhoneVerification,
   saveAccountProfile,
-  signOut,
   type AccountProfile,
-  type AccountUser,
   type ProfileInput,
-} from "../auth/account";
-import { theme } from "../theme/tokens";
+} from "../features/account/account.api";
+import { loadAccount, logIn, logOut, verifyPhone } from "../features/account/account.slice";
+import { useAppDispatch, useAppSelector } from "../store";
+import { useThemedStyles, type AppTheme } from "../styles/useThemedStyles";
 
 export default function AccountScreen() {
+  const [theme, styles] = useThemedStyles(createStyles);
   const router = useRouter();
-  const [user, setUser] = useState<AccountUser | null>(null);
+  const dispatch = useAppDispatch();
+  const { user, status } = useAppSelector((state) => state.account);
   const [mode, setMode] = useState<"signup" | "login">("login");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState(true);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [code, setCode] = useState("");
   const [profile, setProfile] = useState<AccountProfile | null>(null);
@@ -33,21 +34,9 @@ export default function AccountScreen() {
   const [goal, setGoal] = useState<ProfileInput["goal"]>("muscle_gain");
 
   useEffect(() => {
-    let active = true;
-    void currentAccount()
-      .then((account) => {
-        if (active) setUser(account);
-      })
-      .catch(() => {
-        if (active) setError("اتصال به حساب برقرار نشد. دوباره تلاش کنید.");
-      })
-      .finally(() => {
-        if (active) setBusy(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+    if (status !== "idle") return;
+    void dispatch(loadAccount()).unwrap().catch(() => setError("اتصال به حساب برقرار نشد. دوباره تلاش کنید."));
+  }, [dispatch, status]);
 
   useEffect(() => {
     if (!user?.phoneVerifiedAt) return;
@@ -74,8 +63,7 @@ export default function AccountScreen() {
     setBusy(true);
     setError("");
     try {
-      const account = await authenticate(mode, phone, password);
-      setUser(account);
+      const account = await dispatch(logIn({ mode, phone, password })).unwrap();
       setPassword("");
       if (mode === "signup" && !account.phoneVerifiedAt) await requestPhoneVerification();
     } catch (reason: unknown) {
@@ -101,7 +89,7 @@ export default function AccountScreen() {
     setBusy(true);
     setError("");
     try {
-      setUser(await confirmPhoneVerification(code));
+      await dispatch(verifyPhone(code)).unwrap();
       setCode("");
     } catch (reason: unknown) {
       setError(reason instanceof Error ? reason.message : "کد تأیید نشد.");
@@ -128,11 +116,11 @@ export default function AccountScreen() {
     setBusy(true);
     setError("");
     try {
-      await signOut();
-      setUser(null);
+      await dispatch(logOut()).unwrap();
+      setProfile(null);
+      setCode("");
     } catch {
-      setError("خروج در سرور تأیید نشد. دوباره وارد شوید.");
-      setUser(null);
+      setError("خروج انجام نشد. دوباره تلاش کنید.");
     } finally {
       setBusy(false);
     }
@@ -146,25 +134,24 @@ export default function AccountScreen() {
         </Pressable>
         <Text style={styles.title}>حساب المپیک</Text>
         <Text style={styles.description}>پروفایل و علاقه‌مندی‌های فعلی روی همین دستگاه باقی می‌مانند.</Text>
-        {busy ? (
+        {busy || status === "loading" ? (
           <ActivityIndicator color={theme.colors.primary} />
         ) : user && !user.phoneVerifiedAt ? (
           <View style={styles.panel}>
             <Text style={styles.text}>شماره: {user.phoneE164}</Text>
             <Text style={styles.description}>کد تأیید آزمایشی در ترمینال API نمایش داده می‌شود و ۱۰ دقیقه اعتبار دارد.</Text>
-            <TextInput
+            <Input
               accessibilityLabel="کد تأیید شش‌رقمی"
               keyboardType="number-pad"
               maxLength={6}
               onChangeText={setCode}
               placeholder="کد تأیید"
               placeholderTextColor={theme.colors.textSubtle}
-              style={styles.input}
+              inputStyle={styles.inputText}
+              variant="outline"
               value={code}
             />
-            <Pressable accessibilityRole="button" onPress={() => void confirmCode()} style={styles.button}>
-              <Text style={styles.buttonText}>تأیید شماره</Text>
-            </Pressable>
+            <Button onPress={() => void confirmCode()}>تأیید شماره</Button>
             <Pressable accessibilityRole="button" onPress={() => void sendCode()}>
               <Text style={styles.link}>دریافت کد جدید</Text>
             </Pressable>
@@ -176,15 +163,15 @@ export default function AccountScreen() {
           <View style={styles.panel}>
             <Text style={styles.text}>شمارهٔ تأییدشده: {user.phoneE164}</Text>
             <Text style={styles.description}>{profile ? "اطلاعات ثبت‌شده؛ می‌توانی ویرایش کنی." : "اطلاعات اولیه‌ات را کامل کن."}</Text>
-            <TextInput accessibilityLabel="نام" onChangeText={setName} placeholder="اسم" placeholderTextColor={theme.colors.textSubtle} style={styles.input} value={name} />
-            <TextInput accessibilityLabel="سن" keyboardType="number-pad" onChangeText={setAge} placeholder="سن" placeholderTextColor={theme.colors.textSubtle} style={styles.input} value={age} />
-            <TextInput
+            <Input accessibilityLabel="نام" onChangeText={setName} placeholder="اسم" inputStyle={styles.inputText} variant="outline" value={name} />
+            <Input accessibilityLabel="سن" keyboardType="number-pad" onChangeText={setAge} placeholder="سن" inputStyle={styles.inputText} variant="outline" value={age} />
+            <Input
               accessibilityLabel="قد به سانتی‌متر"
               keyboardType="number-pad"
               onChangeText={setHeightCm}
               placeholder="قد (سانتی‌متر)"
-              placeholderTextColor={theme.colors.textSubtle}
-              style={styles.input}
+              inputStyle={styles.inputText}
+              variant="outline"
               value={heightCm}
             />
             <Text style={styles.text}>سابقهٔ تمرین</Text>
@@ -218,9 +205,7 @@ export default function AccountScreen() {
                 </Text>
               </Pressable>
             ))}
-            <Pressable accessibilityRole="button" onPress={() => void saveProfile()} style={styles.button}>
-              <Text style={styles.buttonText}>ذخیرهٔ اطلاعات</Text>
-            </Pressable>
+            <Button onPress={() => void saveProfile()}>ذخیرهٔ اطلاعات</Button>
             <Pressable accessibilityRole="button" onPress={() => void logout()}>
               <Text style={styles.link}>خروج از حساب</Text>
             </Pressable>
@@ -228,29 +213,27 @@ export default function AccountScreen() {
         ) : (
           <View style={styles.panel}>
             <Text style={styles.text}>{mode === "login" ? "ورود" : "ساخت حساب"}</Text>
-            <TextInput
+            <Input
               accessibilityLabel="شمارهٔ موبایل"
               autoComplete="tel"
               keyboardType="phone-pad"
               onChangeText={setPhone}
               placeholder="۰۹۱۲۳۴۵۶۷۸۹"
-              placeholderTextColor={theme.colors.textSubtle}
-              style={styles.input}
+              inputStyle={styles.inputText}
+              variant="outline"
               value={phone}
             />
-            <TextInput
+            <Input
               accessibilityLabel="رمز عبور"
               autoComplete={mode === "login" ? "current-password" : "new-password"}
               onChangeText={setPassword}
               placeholder="رمز عبور (حداقل ۱۲ نویسه)"
-              placeholderTextColor={theme.colors.textSubtle}
+              inputStyle={styles.inputText}
+              variant="outline"
               secureTextEntry
-              style={styles.input}
               value={password}
             />
-            <Pressable accessibilityRole="button" onPress={() => void submit()} style={styles.button}>
-              <Text style={styles.buttonText}>{mode === "login" ? "ورود" : "ساخت حساب"}</Text>
-            </Pressable>
+            <Button onPress={() => void submit()}>{mode === "login" ? "ورود" : "ساخت حساب"}</Button>
             <Pressable
               accessibilityRole="button"
               onPress={() => {
@@ -272,7 +255,7 @@ export default function AccountScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => StyleSheet.create({
   page: { flex: 1, backgroundColor: theme.colors.background },
   content: { padding: 24, gap: 20 },
   title: { color: theme.colors.text, fontSize: 26, fontFamily: "Vazirmatn_700Bold", textAlign: "right" },
@@ -280,8 +263,9 @@ const styles = StyleSheet.create({
   panel: { padding: 20, backgroundColor: theme.colors.surface, borderRadius: 16, gap: 16 },
   text: { color: theme.colors.text, fontFamily: "Vazirmatn_600SemiBold", textAlign: "right" },
   input: { borderWidth: 1, borderColor: theme.colors.border, color: theme.colors.text, borderRadius: 10, padding: 14, textAlign: "right", fontFamily: "Vazirmatn_400Regular" },
+  inputText: { textAlign: "right", fontFamily: "Vazirmatn_400Regular" },
   button: { backgroundColor: theme.colors.primary, padding: 14, borderRadius: 10, alignItems: "center" },
-  buttonText: { color: theme.colors.background, fontFamily: "Vazirmatn_700Bold" },
-  link: { color: theme.colors.primary, fontFamily: "Vazirmatn_500Medium", textAlign: "right" },
+  buttonText: { color: theme.colors.onPrimary, fontFamily: "Vazirmatn_700Bold" },
+  link: { color: theme.colors.primaryText, fontFamily: "Vazirmatn_500Medium", textAlign: "right" },
   error: { color: theme.colors.danger, textAlign: "right", fontFamily: "Vazirmatn_400Regular" },
 });

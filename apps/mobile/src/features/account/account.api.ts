@@ -111,6 +111,7 @@ export async function signOut(): Promise<void> {
   const refreshToken = await SecureStore.getItemAsync(REFRESH_KEY);
   if (refreshToken) {
     try { await request<void>("/auth/logout", "POST", { refreshToken }); }
+    catch { /* Local logout still proceeds when the API is offline. */ }
     finally { await clearTokens(); }
   } else {
     await clearTokens();

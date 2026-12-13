@@ -7,10 +7,10 @@ import { EQUIPMENT_VALUES, EXERCISE_CATEGORIES } from "@gym-app/shared";
 import type { Equipment, ExerciseCategory } from "@gym-app/shared";
 import { getDatabase } from "../../database/client";
 import { listExercises, type ExerciseListItem as RepositoryExerciseListItem } from "../../database/exerciseRepository";
-import { resolveExerciseMediaAsset } from "../../utils/exerciseMedia";
-import { theme } from "../../theme/tokens";
+import { resolveExerciseMediaAsset } from "../../features/exercises/exerciseMedia";
+import { useThemedStyles, type AppTheme } from "../../styles/useThemedStyles";
 import { useRouter } from "expo-router";
-import { getExerciseLabel } from "../../types/exercise-labels.fa";
+import { getExerciseLabel } from "../../features/exercises/exercise-labels.fa";
 
 type CategoryFilter = "all" | ExerciseCategory;
 
@@ -29,6 +29,7 @@ interface ExerciseCardProps {
 }
 
 const ExerciseCard = memo(function ExerciseCard({ item }: ExerciseCardProps) {
+  const [theme, styles] = useThemedStyles(createStyles);
   const router = useRouter();
   const [imageFailed, setImageFailed] = useState(false);
 
@@ -72,6 +73,7 @@ const ExerciseCard = memo(function ExerciseCard({ item }: ExerciseCardProps) {
 });
 
 export default function ExercisesScreen() {
+  const [theme, styles] = useThemedStyles(createStyles);
   const [exercises, setExercises] = useState<ExerciseListItem[]>([]);
   const [search, setSearch] = useState("");
   const [isLoading, setIsLoading] = useState(true);
@@ -248,7 +250,7 @@ export default function ExercisesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: theme.colors.background,
@@ -262,7 +264,7 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing.lg,
   },
   eyebrow: {
-    color: theme.colors.primary,
+    color: theme.colors.primaryText,
     fontFamily: "Vazirmatn_600SemiBold",
     fontSize: theme.typography.caption.fontSize,
     textAlign: "right",
@@ -406,7 +408,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.primary,
   },
   retryButtonText: {
-    color: theme.colors.background,
+    color: theme.colors.onPrimary,
     fontFamily: "Vazirmatn_600SemiBold",
     fontSize: theme.typography.small.fontSize,
   },
@@ -436,6 +438,6 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.caption.fontSize,
   },
   categoryFilterTextSelected: {
-    color: theme.colors.background,
+    color: theme.colors.onPrimary,
   },
 });

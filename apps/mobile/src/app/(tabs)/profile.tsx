@@ -7,10 +7,10 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { getDatabase } from "../../database/client";
 import { listFavoriteExercises, removeExerciseFromFavorites, type ExerciseListItem } from "../../database/exerciseRepository";
-import { deleteLocalProfile, getActiveProfile, type LocalProfile } from "../../database/profileRepository";
-import { resolveExerciseMediaAsset } from "../../utils/exerciseMedia";
-import { getExerciseLabel } from "../../types/exercise-labels.fa";
-import { theme } from "../../theme/tokens";
+import { getActiveProfile, type LocalProfile } from "../../database/profileRepository";
+import { resolveExerciseMediaAsset } from "../../features/exercises/exerciseMedia";
+import { getExerciseLabel } from "../../features/exercises/exercise-labels.fa";
+import { useThemedStyles, type AppTheme } from "../../styles/useThemedStyles";
 
 interface FavoriteExercise extends ExerciseListItem {
   imageAsset: string | null;
@@ -24,6 +24,7 @@ interface FavoriteRowProps {
 }
 
 const FavoriteRow = memo(function FavoriteRow({ item, onOpen, onRemove, removing }: FavoriteRowProps) {
+  const [theme, styles] = useThemedStyles(createStyles);
   const [imageFailed, setImageFailed] = useState(false);
   return (
     <View style={styles.favoriteCard}>
@@ -52,6 +53,7 @@ const FavoriteRow = memo(function FavoriteRow({ item, onOpen, onRemove, removing
 });
 
 export default function ProfileScreen() {
+  const [theme, styles] = useThemedStyles(createStyles);
   const router = useRouter();
   const [profile, setProfile] = useState<LocalProfile | null>(null);
   const [favorites, setFavorites] = useState<FavoriteExercise[]>([]);
@@ -59,10 +61,10 @@ export default function ProfileScreen() {
   const [hasError, setHasError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [removingId, setRemovingId] = useState<string | null>(null);
-  const [isDeletingProfile, setIsDeletingProfile] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
+      void reloadKey;
       let isActive = true;
 
       async function loadProfile(): Promise<void> {
@@ -144,36 +146,6 @@ export default function ProfileScreen() {
     [removeFavorite],
   );
 
-  const deleteProfile = useCallback(async (): Promise<void> => {
-    if (profile === null) {
-      return;
-    }
-
-    setIsDeletingProfile(true);
-
-    try {
-      const database = await getDatabase();
-      await deleteLocalProfile(database, profile.id);
-      router.replace("/onboarding");
-    } catch (error: unknown) {
-      console.error("Local profile could not be deleted.", error);
-      Alert.alert("حذف انجام نشد", "پروفایل حذف نشد. دوباره تلاش کنید.");
-    } finally {
-      setIsDeletingProfile(false);
-    }
-  }, [profile, router]);
-
-  const confirmProfileDeletion = useCallback((): void => {
-    if (profile === null || isDeletingProfile) {
-      return;
-    }
-
-    Alert.alert("حذف پروفایل محلی؟", "پروفایل و حرکت‌های موردعلاقهٔ این کاربر از این دستگاه حذف می‌شوند. سپس می‌توانی دوباره ثبت‌نام کنی.", [
-      { text: "انصراف", style: "cancel" },
-      { text: "حذف پروفایل", style: "destructive", onPress: () => void deleteProfile() },
-    ]);
-  }, [deleteProfile, isDeletingProfile, profile]);
-
   const openContactLink = useCallback(async (url: string, contactName: string): Promise<void> => {
     try {
       await Linking.openURL(url);
@@ -216,7 +188,7 @@ export default function ProfileScreen() {
               <Text style={styles.emptyTitle}>هنوز حرکتی ذخیره نکرده‌ای</Text>
               <Text style={styles.emptyDescription}>در صفحهٔ هر تمرین، آن را به علاقه‌مندی‌ها اضافه کن تا اینجا ببینی.</Text>
               <Pressable accessibilityRole="button" onPress={() => router.navigate("/(tabs)/exercises")} style={styles.browseButton}>
-                <Ionicons color={theme.colors.background} name="arrow-back" size={17} />
+                <Ionicons color={theme.colors.onPrimary} name="arrow-back" size={17} />
                 <Text style={styles.browseButtonText}>گشتن در تمرین‌ها</Text>
               </Pressable>
             </View>
@@ -310,7 +282,7 @@ export default function ProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: theme.colors.background,
@@ -322,7 +294,7 @@ const styles = StyleSheet.create({
     paddingBottom: theme.spacing.xxxl,
   },
   eyebrow: {
-    color: theme.colors.primary,
+    color: theme.colors.primaryText,
     fontFamily: "Vazirmatn_600SemiBold",
     fontSize: theme.typography.caption.fontSize,
     textAlign: "right",
@@ -407,42 +379,6 @@ const styles = StyleSheet.create({
     textAlign: "right",
     writingDirection: "ltr",
   },
-  deleteProfileButton: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    gap: theme.spacing.sm,
-    marginTop: theme.spacing.sm,
-    padding: theme.spacing.md,
-    borderWidth: 1,
-    borderColor: "rgba(255, 107, 107, 0.3)",
-    borderRadius: theme.radius.lg,
-    backgroundColor: "rgba(255, 107, 107, 0.06)",
-  },
-  deleteProfileButtonPressed: {
-    backgroundColor: "rgba(255, 107, 107, 0.12)",
-  },
-  deleteProfileButtonDisabled: {
-    opacity: 0.65,
-  },
-  deleteProfileText: {
-    flex: 1,
-    alignItems: "flex-end",
-  },
-  deleteProfileTitle: {
-    color: theme.colors.danger,
-    fontFamily: "Vazirmatn_600SemiBold",
-    fontSize: theme.typography.caption.fontSize,
-    textAlign: "right",
-    writingDirection: "rtl",
-  },
-  deleteProfileDescription: {
-    marginTop: 2,
-    color: theme.colors.textSubtle,
-    fontFamily: "Vazirmatn_400Regular",
-    fontSize: 10,
-    textAlign: "right",
-    writingDirection: "rtl",
-  },
   profileAvatar: {
     width: 58,
     height: 58,
@@ -452,7 +388,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.primaryMuted,
   },
   profileInitial: {
-    color: theme.colors.primary,
+    color: theme.colors.primaryText,
     fontFamily: "Vazirmatn_700Bold",
     fontSize: theme.typography.title.fontSize,
   },
@@ -511,7 +447,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.primaryMuted,
   },
   favoriteCount: {
-    color: theme.colors.primary,
+    color: theme.colors.primaryText,
     fontFamily: "Vazirmatn_700Bold",
     fontSize: theme.typography.caption.fontSize,
   },
@@ -634,7 +570,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.primary,
   },
   browseButtonText: {
-    color: theme.colors.background,
+    color: theme.colors.onPrimary,
     fontFamily: "Vazirmatn_600SemiBold",
     fontSize: theme.typography.small.fontSize,
     writingDirection: "rtl",
@@ -666,7 +602,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.primaryMuted,
   },
   retryButtonText: {
-    color: theme.colors.primary,
+    color: theme.colors.primaryText,
     fontFamily: "Vazirmatn_500Medium",
     fontSize: theme.typography.small.fontSize,
     writingDirection: "rtl",

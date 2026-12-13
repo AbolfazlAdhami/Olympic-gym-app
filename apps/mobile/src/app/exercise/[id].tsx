@@ -7,9 +7,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { getDatabase } from "../../database/client";
 import { addExerciseToFavorites, getExerciseById, isExerciseFavorite, removeExerciseFromFavorites } from "../../database/exerciseRepository";
 import { getActiveProfile } from "../../database/profileRepository";
-import { resolveExerciseMediaAsset } from "../../utils/exerciseMedia";
-import { theme } from "../../theme/tokens";
-import { getExerciseLabel } from "../../types/exercise-labels.fa";
+import { resolveExerciseMediaAsset } from "../../features/exercises/exerciseMedia";
+import { useThemedStyles, type AppTheme } from "../../styles/useThemedStyles";
+import { getExerciseLabel } from "../../features/exercises/exercise-labels.fa";
 
 interface ExerciseDetail {
   id: string;
@@ -29,6 +29,7 @@ type LoadState = "loading" | "ready" | "error";
 type MediaSelection = "animation" | "image";
 
 export default function ExerciseDetailScreen() {
+  const [theme, styles] = useThemedStyles(createStyles);
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const [detail, setDetail] = useState<ExerciseDetail | null>(null);
@@ -344,7 +345,7 @@ export default function ExerciseDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: theme.colors.background,
@@ -456,7 +457,7 @@ const styles = StyleSheet.create({
     writingDirection: "rtl",
   },
   mediaOptionTextSelected: {
-    color: theme.colors.background,
+    color: theme.colors.onPrimary,
   },
   titleBlock: {
     alignItems: "flex-end",
@@ -469,7 +470,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.primaryMuted,
   },
   categoryLabel: {
-    color: theme.colors.primary,
+    color: theme.colors.primaryText,
     fontFamily: "Vazirmatn_600SemiBold",
     fontSize: theme.typography.caption.fontSize,
     textAlign: "right",
@@ -518,7 +519,7 @@ const styles = StyleSheet.create({
     writingDirection: "rtl",
   },
   favoriteButtonTextSelected: {
-    color: theme.colors.primary,
+    color: theme.colors.primaryText,
   },
   favoriteError: {
     marginTop: theme.spacing.xs,
@@ -650,7 +651,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.primaryMuted,
   },
   muscleChipPrimaryText: {
-    color: theme.colors.primary,
+    color: theme.colors.primaryText,
     fontFamily: "Vazirmatn_600SemiBold",
     fontSize: theme.typography.caption.fontSize,
     writingDirection: "rtl",
@@ -700,7 +701,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.primaryMuted,
   },
   instructionNumberText: {
-    color: theme.colors.primary,
+    color: theme.colors.primaryText,
     fontFamily: "Vazirmatn_600SemiBold",
     fontSize: theme.typography.caption.fontSize,
   },
@@ -791,7 +792,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.primary,
   },
   retryButtonText: {
-    color: theme.colors.background,
+    color: theme.colors.onPrimary,
     fontFamily: "Vazirmatn_600SemiBold",
     fontSize: theme.typography.small.fontSize,
   },

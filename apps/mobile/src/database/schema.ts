@@ -12,7 +12,7 @@ import {
   CATEGORY_LABELS_FA,
   EQUIPMENT_LABELS_FA,
   MUSCLE_LABELS_FA,
-} from "../types/exercise-labels.fa";
+} from "../features/exercises/exercise-labels.fa";
 
 type EnumTable =
   | "enum_categories"
