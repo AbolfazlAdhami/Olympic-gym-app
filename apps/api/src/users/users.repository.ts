@@ -14,4 +14,9 @@ export class UsersRepository {
   }) {
     return this.prisma.user.create({ data: { phoneE164, passwordHash, sessions: { create: session } } });
   }
+
+  async markPhoneVerified(id: string) {
+    await this.prisma.user.updateMany({ where: { id, phoneVerifiedAt: null }, data: { phoneVerifiedAt: new Date() } });
+    return this.findById(id);
+  }
 }

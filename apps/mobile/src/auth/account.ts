@@ -11,6 +11,14 @@ export interface AccountUser {
 
 interface Tokens { accessToken: string; refreshToken: string; expiresIn: number }
 interface AuthResult extends Tokens { user: AccountUser }
+export interface ProfileInput {
+  name: string;
+  age: number;
+  heightCm: number;
+  experience: "beginner" | "intermediate" | "advanced";
+  goal: "muscle_gain" | "fat_loss" | "strength" | "general_fitness";
+}
+export interface AccountProfile extends ProfileInput { userId: string }
 
 class ApiError extends Error {
   constructor(readonly status: number, message: string) { super(message); }
@@ -53,6 +61,29 @@ export async function authenticate(mode: "signup" | "login", phone: string, pass
   const result = await request<AuthResult>(`/auth/${mode}`, "POST", { phone, password });
   await saveTokens(result);
   return result.user;
+}
+
+async function authenticatedRequest<T>(path: string, method: string, body?: unknown): Promise<T> {
+  const account = await currentAccount();
+  const accessToken = await SecureStore.getItemAsync(ACCESS_KEY);
+  if (!account || !accessToken) throw new Error("برای ادامه دوباره وارد حساب شوید.");
+  return request<T>(path, method, body, accessToken);
+}
+
+export async function requestPhoneVerification(): Promise<void> {
+  await authenticatedRequest("/auth/verification/request", "POST");
+}
+
+export function confirmPhoneVerification(code: string): Promise<AccountUser> {
+  return authenticatedRequest<AccountUser>("/auth/verification/confirm", "POST", { code });
+}
+
+export function loadAccountProfile(): Promise<AccountProfile | null> {
+  return authenticatedRequest<AccountProfile | null>("/users/me/profile", "GET");
+}
+
+export function saveAccountProfile(profile: ProfileInput): Promise<AccountProfile> {
+  return authenticatedRequest<AccountProfile>("/users/me/profile", "PUT", profile);
 }
 
 export async function currentAccount(): Promise<AccountUser | null> {

@@ -2,6 +2,7 @@ import { BadRequestException, Body, Controller, Get, HttpCode, Post, Req, Unauth
 import { Throttle } from "@nestjs/throttler";
 import { AuthService } from "./auth.service.js";
 import type { PublicUser } from "../users/user.model.js";
+import { PhoneVerificationService } from "./phone-verification.service.js";
 
 type AuthRequest = { headers: { authorization?: string }; user?: PublicUser };
 
@@ -28,7 +29,10 @@ export class SessionGuard implements CanActivate {
 
 @Controller("auth")
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly verification: PhoneVerificationService,
+  ) {}
 
   @Post("signup")
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
@@ -58,6 +62,25 @@ export class AuthController {
   logout(@Body() body: unknown) {
     if (typeof body !== "object" || body === null || Array.isArray(body)) throw new BadRequestException();
     return this.auth.logout((body as Record<string, unknown>).refreshToken);
+  }
+
+  @Post("verification/request")
+  @HttpCode(200)
+  @UseGuards(SessionGuard)
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
+  requestVerification(@Req() request: AuthRequest) {
+    if (!request.user) throw new UnauthorizedException();
+    return this.verification.request(request.user.id);
+  }
+
+  @Post("verification/confirm")
+  @HttpCode(200)
+  @UseGuards(SessionGuard)
+  @Throttle({ default: { limit: 6, ttl: 60_000 } })
+  confirmVerification(@Req() request: AuthRequest, @Body() body: unknown) {
+    if (!request.user) throw new UnauthorizedException();
+    if (typeof body !== "object" || body === null || Array.isArray(body)) throw new BadRequestException();
+    return this.verification.verify(request.user.id, (body as Record<string, unknown>).code);
   }
 }
 

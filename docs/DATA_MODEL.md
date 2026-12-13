@@ -11,7 +11,7 @@ This is a conceptual model. Final fields, constraints, normalization, and migrat
 
 Fitness profile may include goal, experience, available training days, session duration, equipment access, preferences, limitations, and optional body metrics. Collect only information needed for the feature.
 
-The first persisted Prisma models are `User` (UUID, unique E.164 phone, password hash, nullable verification timestamp, timestamps) and `AuthSession` (user-owned, hashed rotating tokens, expiry and revocation). They are separate from the existing device-local SQLite `users` table. There is no automatic profile or favorites migration.
+The first Prisma models are `User` (UUID, unique E.164 phone, password hash, nullable verification timestamp, timestamps), `AuthSession` (user-owned, hashed rotating tokens, expiry and revocation) and `UserProfile` (name, age, height in centimeters, training experience and goal). Profile writes require a verified account. These are separate from the existing device-local SQLite `users` table. There is no automatic profile or favorites migration or database migration in this repository yet.
 
 ## Exercise catalog
 - Exercise
