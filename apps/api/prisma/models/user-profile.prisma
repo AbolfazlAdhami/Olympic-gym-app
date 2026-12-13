@@ -1,0 +1,26 @@
+enum TrainingExperience {
+  beginner
+  intermediate
+  advanced
+}
+
+enum TrainingGoal {
+  muscle_gain
+  fat_loss
+  strength
+  general_fitness
+}
+
+model UserProfile {
+  userId     String             @id @map("user_id") @db.Uuid
+  user       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String             @db.VarChar(60)
+  age        Int                @db.SmallInt
+  heightCm   Int                @map("height_cm") @db.SmallInt
+  experience TrainingExperience
+  goal       TrainingGoal
+  createdAt  DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("user_profiles")
+}

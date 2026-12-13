@@ -16,7 +16,7 @@ set -a; . apps/api/.env; set +a
 npm run dev:api
 ```
 
-`DATABASE_URL` is required when the API starts. The models live in `prisma/schema.prisma`; run `prisma generate` after schema changes. There is no migration or automatic schema provisioning. For a disposable **local development** database, run `npx prisma db push --schema apps/api/prisma/schema.prisma` from the repository root before starting the API. Review schema changes separately before applying them to any database with existing data. PostgreSQL data stays in the Compose volume. Set environment variables in the process environment when deploying; do not commit `.env`.
+`DATABASE_URL` is required when the API starts. Prisma datasource and generator live in `prisma/schema.prisma` and the models live in `prisma/models/`. `prisma.config.ts` points Prisma CLI at the entire `prisma/` directory; run `npm run generate -w @gym-app/api` after model changes. There is no migration or automatic schema provisioning. For a disposable **local development** database, run `npm exec -w @gym-app/api -- prisma db push` from the repository root before starting the API. Review schema changes separately before applying them to any database with existing data. PostgreSQL data stays in the Compose volume. Set environment variables in the process environment when deploying; do not commit `.env`.
 
 | Route | Purpose |
 | --- | --- |
