@@ -12,7 +12,7 @@ export default function OnboardingScreen() {
   const [theme, styles] = useThemedStyles(createStyles);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  async function proceed(path: "/login" | "/register" | "/(tabs)") {
+  async function proceed(path: "/login" | "/register") {
     if (busy) return;
     setBusy(true);
     setError("");
@@ -48,7 +48,6 @@ export default function OnboardingScreen() {
         <View style={styles.actions}>
           <Button disabled={busy} loading={busy} onPress={() => void proceed("/register")}>شروع کن · ساخت حساب</Button>
           <Button variant="outline" disabled={busy} onPress={() => void proceed("/login")}>قبلاً حساب ساخته‌ام</Button>
-          <Button variant="link" disabled={busy} onPress={() => void proceed("/(tabs)")}>فعلاً تمرین‌ها را ببینم</Button>
           {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
         </View>
       </ScrollView>

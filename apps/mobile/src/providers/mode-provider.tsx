@@ -1,14 +1,7 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react';
-import { Appearance, useColorScheme as useRNColorScheme } from 'react-native';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { Appearance, useColorScheme as useRNColorScheme } from "react-native";
 
-export type Mode = 'light' | 'dark' | 'system';
+export type Mode = "light" | "dark" | "system";
 
 /**
  * The slice of a key/value store this needs. Returns are sync-or-async so a
@@ -35,13 +28,12 @@ type ModeContextValue = {
    * fall back to, and on native RN's own `useColorScheme()` reports the
    * override rather than the OS once `setMode` has run.
    */
-  scheme: 'light' | 'dark';
+  scheme: "light" | "dark";
 };
 
 const ModeContext = createContext<ModeContextValue | null>(null);
 
-const isMode = (value: unknown): value is Mode =>
-  value === 'light' || value === 'dark' || value === 'system';
+const isMode = (value: unknown): value is Mode => value === "light" || value === "dark" || value === "system";
 
 /**
  * Mirrors the override into React Native's global `Appearance` so native chrome
@@ -55,10 +47,10 @@ const isMode = (value: unknown): value is Mode =>
  * this call.
  */
 function syncNativeAppearance(mode: Mode) {
-  if (typeof Appearance.setColorScheme !== 'function') return;
+  if (typeof Appearance.setColorScheme !== "function") return;
   // RN 0.86 replaced the old `null` sentinel ("follow the system") with
   // `'unspecified'`.
-  Appearance.setColorScheme(mode === 'system' ? null : mode);
+  Appearance.setColorScheme(mode === "system" ? null : mode);
 }
 
 type Props = {
@@ -69,14 +61,9 @@ type Props = {
   defaultMode?: Mode;
 };
 
-export const ModeProvider = ({
-  children,
-  storage,
-  storageKey = 'bna-ui.mode',
-  defaultMode = 'system',
-}: Props) => {
+export const ModeProvider = ({ children, storage, storageKey = "bna-ui.mode", defaultMode = "system" }: Props) => {
   const [mode, setModeState] = useState<Mode>(defaultMode);
-  const systemScheme = useRNColorScheme() === 'dark' ? 'dark' : 'light';
+  const systemScheme = useRNColorScheme() === "dark" ? "dark" : "light";
 
   // Rehydrate once. A missing, malformed or unreadable value leaves the default
   // in place — persistence is a convenience and must never be able to break boot.
@@ -114,7 +101,7 @@ export const ModeProvider = ({
           .catch(() => {});
       }
     },
-    [storage, storageKey]
+    [storage, storageKey],
   );
 
   // This sits at the app root, so an unstable value re-renders every themed
@@ -123,9 +110,9 @@ export const ModeProvider = ({
     () => ({
       mode,
       setMode,
-      scheme: mode === 'system' ? systemScheme : mode,
+      scheme: mode === "system" ? systemScheme : mode,
     }),
-    [mode, setMode, systemScheme]
+    [mode, setMode, systemScheme],
   );
 
   return <ModeContext.Provider value={value}>{children}</ModeContext.Provider>;

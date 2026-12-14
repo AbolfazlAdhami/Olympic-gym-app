@@ -5,7 +5,7 @@ import { Stack, type ErrorBoundaryProps } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Provider } from "react-redux";
 import { ModeProvider } from "../providers/mode-provider";
-import { store, useAppDispatch } from "../store";
+import { store, useAppDispatch, useAppSelector } from "../store";
 import { loadAccount } from "../features/account/account.slice";
 import { useThemedStyles, type AppTheme } from "../styles/useThemedStyles";
 
@@ -24,6 +24,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 
 function AppLayout() {
   const dispatch = useAppDispatch();
+  const { user, status } = useAppSelector((state) => state.account);
   useEffect(() => {
     void dispatch(loadAccount());
   }, [dispatch]);
@@ -33,7 +34,17 @@ function AppLayout() {
     <>
       <StatusBar style="auto" />
       {fontsLoaded || fontError ? (
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.background } }} />
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.background } }}>
+          <Stack.Screen name="index" />
+          <Stack.Screen name="onboarding" />
+          <Stack.Screen name="login" />
+          <Stack.Screen name="register" />
+          <Stack.Screen name="account" />
+          <Stack.Protected guard={status === "ready" && !!user?.phoneVerifiedAt}>
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="exercise/[id]" />
+          </Stack.Protected>
+        </Stack>
       ) : (
         <View style={styles.container}>
           <Text style={styles.brand}>OLYMPIC</Text>

@@ -1,10 +1,14 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import { Redirect } from "expo-router";
+import { loadAccount } from "../features/account/account.slice";
+import { useAppDispatch, useAppSelector } from "../store";
 
 export default function EntryScreen() {
   const [seen, setSeen] = useState<boolean | null>(null);
+  const { user, status } = useAppSelector((state) => state.account);
+  const dispatch = useAppDispatch();
   useEffect(() => {
     let active = true;
     void SecureStore.getItemAsync("olympic.onboarded")
@@ -12,6 +16,12 @@ export default function EntryScreen() {
       .catch(() => { if (active) setSeen(false); });
     return () => { active = false; };
   }, []);
-  if (seen === null) return <View style={{ flex: 1, justifyContent: "center" }}><ActivityIndicator /></View>;
-  return <Redirect href={seen ? "/(tabs)" : "/onboarding"} />;
+  if (seen === null || status === "idle" || status === "loading") return <View style={{ flex: 1, justifyContent: "center" }}><ActivityIndicator /></View>;
+  if (status === "error") return <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 16 }}>
+    <Text>حساب بارگذاری نشد. اتصال اینترنت را بررسی کن.</Text>
+    <Pressable accessibilityRole="button" onPress={() => void dispatch(loadAccount())}><Text>تلاش دوباره</Text></Pressable>
+  </View>;
+  if (!seen) return <Redirect href="/onboarding" />;
+  if (!user) return <Redirect href="/login" />;
+  return <Redirect href={user.phoneVerifiedAt ? "/(tabs)" : "/account"} />;
 }

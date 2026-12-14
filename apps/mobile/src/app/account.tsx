@@ -62,6 +62,7 @@ export default function AccountScreen({ initialMode = "login" }: { initialMode?:
       setPassword("");
       setConfirmPassword("");
       if (mode === "signup" && !account.phoneVerifiedAt) await requestPhoneVerification();
+      if (account.phoneVerifiedAt) router.replace("/(tabs)");
     } catch (reason: unknown) {
       setError(reason instanceof Error ? reason.message : "ورود انجام نشد.");
     } finally {
@@ -87,6 +88,7 @@ export default function AccountScreen({ initialMode = "login" }: { initialMode?:
     try {
       await dispatch(verifyPhone(code)).unwrap();
       setCode("");
+      router.replace("/(tabs)");
     } catch (reason: unknown) {
       setError(reason instanceof Error ? reason.message : "کد تأیید نشد.");
     } finally {
@@ -115,6 +117,7 @@ export default function AccountScreen({ initialMode = "login" }: { initialMode?:
       await dispatch(logOut()).unwrap();
       setProfile(null);
       setCode("");
+      router.replace("/login");
     } catch {
       setError("خروج انجام نشد. دوباره تلاش کنید.");
     } finally {
@@ -126,7 +129,7 @@ export default function AccountScreen({ initialMode = "login" }: { initialMode?:
     <SafeAreaView style={styles.page} edges={["top", "bottom"]}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.topBar}>
-          <Pressable accessibilityRole="button" accessibilityLabel="بازگشت" onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)")} style={styles.back}>
+          <Pressable accessibilityRole="button" accessibilityLabel="بازگشت" onPress={() => router.canGoBack() ? router.back() : router.replace(user?.phoneVerifiedAt ? "/(tabs)" : "/login")} style={styles.back}>
             <Ionicons name="arrow-forward" size={20} color={theme.colors.text} />
           </Pressable>
           <Text style={styles.brand}>OLYMPIC<Text style={styles.brandDot}>.</Text></Text>
