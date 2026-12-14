@@ -30,7 +30,7 @@ export class PhoneVerificationService {
 
   private assertTerminalDriver(): void {
     // Terminal delivery has no proof of phone possession; never enable it in production.
-    if (process.env.NODE_ENV === "production" || process.env.PHONE_VERIFICATION_DRIVER !== "terminal") {
+    if (process.env.NODE_ENV !== "development" || process.env.PHONE_VERIFICATION_DRIVER !== "terminal") {
       throw new ServiceUnavailableException("Phone verification provider is not configured");
     }
   }

@@ -9,14 +9,15 @@ import { logIn, logOut, verifyPhone } from "../features/account/account.slice";
 import { useAppDispatch, useAppSelector } from "../store";
 import { useThemedStyles, type AppTheme } from "../styles/useThemedStyles";
 
-export default function AccountScreen() {
+export default function AccountScreen({ initialMode = "login" }: { initialMode?: "signup" | "login" }) {
   const [theme, styles] = useThemedStyles(createStyles);
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { user, status } = useAppSelector((state) => state.account);
-  const [mode, setMode] = useState<"signup" | "login">("login");
+  const mode = initialMode;
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [code, setCode] = useState("");
@@ -49,11 +50,16 @@ export default function AccountScreen() {
   }, [user?.id, user?.phoneVerifiedAt]);
 
   async function submit(): Promise<void> {
+    if (mode === "signup" && password !== confirmPassword) {
+      setError("رمز عبور و تکرار آن یکسان نیستند.");
+      return;
+    }
     setBusy(true);
     setError("");
     try {
       const account = await dispatch(logIn({ mode, phone, password })).unwrap();
       setPassword("");
+      setConfirmPassword("");
       if (mode === "signup" && !account.phoneVerifiedAt) await requestPhoneVerification();
     } catch (reason: unknown) {
       setError(reason instanceof Error ? reason.message : "ورود انجام نشد.");
@@ -205,12 +211,22 @@ export default function AccountScreen() {
               secureTextEntry
               value={password}
             />
+            {mode === "signup" ? <Input
+              accessibilityLabel="تکرار رمز عبور"
+              autoComplete="new-password"
+              onChangeText={setConfirmPassword}
+              placeholder="تکرار رمز عبور"
+              inputStyle={styles.inputText}
+              variant="outline"
+              secureTextEntry
+              value={confirmPassword}
+            /> : null}
             <Button onPress={() => void submit()}>{mode === "login" ? "ورود" : "ساخت حساب"}</Button>
             <Pressable
               accessibilityRole="button"
               onPress={() => {
                 setError("");
-                setMode(mode === "login" ? "signup" : "login");
+                router.replace(mode === "login" ? "/register" : "/login");
               }}
             >
               <Text style={styles.link}>{mode === "login" ? "حساب ندارم" : "حساب دارم"}</Text>

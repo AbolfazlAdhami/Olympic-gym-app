@@ -1,4 +1,5 @@
 import { BadRequestException, Controller, Get, Param, Query } from "@nestjs/common";
+import { ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from "@nestjs/swagger";
 import { CatalogService } from "./catalog.service.js";
 
 function integerQuery(value: string | undefined, fallback: number, max: number): number {
@@ -10,12 +11,24 @@ function integerQuery(value: string | undefined, fallback: number, max: number):
 }
 
 @Controller("catalog")
+@ApiTags("Catalog")
 export class CatalogController {
   constructor(private readonly catalog: CatalogService) {}
 
-  @Get("release") release() { return this.catalog.release(); }
+  @Get("release")
+  @ApiOperation({ summary: "Get catalog release, checksum and media base URL" })
+  @ApiResponse({ status: 200, description: "Release metadata" })
+  release() { return this.catalog.release(); }
 
-  @Get("exercises") list(
+  @Get("exercises")
+  @ApiOperation({ summary: "List and filter exercises with pagination" })
+  @ApiQuery({ name: "offset", required: false, type: Number, minimum: 0, maximum: 100000 })
+  @ApiQuery({ name: "limit", required: false, type: Number, minimum: 1, maximum: 100 })
+  @ApiQuery({ name: "search", required: false, type: String })
+  @ApiQuery({ name: "category", required: false, type: String })
+  @ApiQuery({ name: "equipment", required: false, type: String })
+  @ApiResponse({ status: 200, description: "Paginated exercise summaries" })
+  list(
     @Query("offset") offset?: string,
     @Query("limit") limit?: string,
     @Query("search") search?: string,
@@ -29,7 +42,12 @@ export class CatalogController {
       limit: integerQuery(limit, 30, 100) || 30, search, category, equipment });
   }
 
-  @Get("exercises/:id") get(@Param("id") id: string) {
+  @Get("exercises/:id")
+  @ApiOperation({ summary: "Get an exercise by its four-digit ID" })
+  @ApiParam({ name: "id", example: "0001" })
+  @ApiResponse({ status: 200, description: "Exercise details" })
+  @ApiResponse({ status: 404, description: "Exercise not found" })
+  get(@Param("id") id: string) {
     if (!/^[0-9]{4}$/.test(id)) throw new BadRequestException("Invalid exercise ID");
     return this.catalog.get(id);
   }

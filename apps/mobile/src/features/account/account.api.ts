@@ -81,13 +81,13 @@ export function saveAccountProfile(profile: ProfileInput): Promise<AccountProfil
 
 export async function currentAccount(): Promise<AccountUser | null> {
   let accessToken = await SecureStore.getItemAsync(ACCESS_KEY);
-  if (!accessToken) return null;
   try {
+    if (!accessToken) throw new ApiError(401, "Access token missing");
     return await request<AccountUser>("/users/me", "GET", undefined, accessToken);
   } catch (error: unknown) {
     if (!(error instanceof ApiError) || error.status !== 401) throw error;
     const refreshToken = await SecureStore.getItemAsync(REFRESH_KEY);
-    if (!refreshToken) return null;
+    if (!refreshToken) { await clearTokens(); return null; }
     let tokens: Tokens;
     try { tokens = await request<Tokens>("/auth/refresh", "POST", { refreshToken }); }
     catch (refreshError: unknown) {
