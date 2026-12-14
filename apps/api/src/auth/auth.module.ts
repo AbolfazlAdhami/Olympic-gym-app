@@ -4,5 +4,5 @@ import { AuthController, SessionGuard, UsersController } from "./auth.controller
 import { AuthService } from "./auth.service.js";
 import { PhoneVerificationService } from "./phone-verification.service.js";
 
-@Module({ imports: [UsersModule], controllers: [AuthController, UsersController], providers: [AuthService, PhoneVerificationService, SessionGuard], exports: [SessionGuard] })
+@Module({ imports: [UsersModule], controllers: [AuthController, UsersController], providers: [AuthService, PhoneVerificationService, SessionGuard], exports: [AuthService, SessionGuard] })
 export class AuthModule {}

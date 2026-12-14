@@ -1,4 +1,6 @@
 import "reflect-metadata";
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { HttpAdapterHost, NestFactory } from "@nestjs/core";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { AppModule } from "./app.module.js";
@@ -7,6 +9,10 @@ import { ApiExceptionFilter } from "./common/filters/api-exception.filter.js";
 import { createApiValidationPipe } from "./common/pipes/api-validation.pipe.js";
 
 async function bootstrap(): Promise<void> {
+  if (!process.env.DATABASE_URL) {
+    const envFile = fileURLToPath(new URL("../.env", import.meta.url));
+    if (existsSync(envFile)) process.loadEnvFile(envFile);
+  }
   const app = await NestFactory.create(AppModule);
   app.setGlobalPrefix("api/v1");
   app.useGlobalInterceptors(new ApiEnvelopeInterceptor());

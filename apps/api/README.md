@@ -12,7 +12,6 @@ npm install
 npm run db:up
 npm run db:ready
 cp apps/api/.env.example apps/api/.env
-set -a; . apps/api/.env; set +a
 npm run generate -w @gym-app/api
 npm run db:seed:check
 npm run dev:api
@@ -22,7 +21,7 @@ npm run dev:api
 
 `db:up` starts PostgreSQL 17 and waits for its health check; `db:ready` checks it again and `db:down` stops Compose without deleting volumes. The port, user, password and database can be changed with `POSTGRES_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB`; the defaults are for local development only and match `apps/api/.env.example`. The new `gym-postgres17` volume deliberately does not reuse the old PostgreSQL 16 volume. Existing PostgreSQL 16 data remains in its old volume and is **not migrated** by this change. Do not remove that volume until you have a separate, verified upgrade plan.
 
-`DATABASE_URL` is required when the API starts. The Prisma 7 generator and datasource provider live in `prisma/schema.prisma`, and the models live in `prisma/models/`. `prisma.config.ts` points Prisma CLI at the entire `prisma/` directory and loads `.env` for CLI database commands. The generated client lives in `src/generated/prisma/` and is ignored by Git; run `npm run generate -w @gym-app/api` after installing dependencies or changing models, before typecheck, tests, or deployment. The API and seed use Prisma's PostgreSQL driver adapter. No migration or database provisioning runs automatically. For a **disposable local database**, review the model first, then explicitly run `npm exec -w @gym-app/api -- prisma db push` to create the tables. Do not run `db push` against an existing database without reviewing its proposed changes. Set environment variables in the process environment when deploying; do not commit `.env`.
+`DATABASE_URL` is required when the API starts. The API loads `apps/api/.env` when no `DATABASE_URL` is provided by the environment, including when started from the repository root. The Prisma 7 generator and datasource provider live in `prisma/schema.prisma`, and the models live in `prisma/models/`. `prisma.config.ts` points Prisma CLI at the entire `prisma/` directory and loads `.env` for CLI database commands. The generated client lives in `src/generated/prisma/` and is ignored by Git; run `npm run generate -w @gym-app/api` after installing dependencies or changing models, before typecheck, tests, or deployment. The API and seed use Prisma's PostgreSQL driver adapter. No migration or database provisioning runs automatically. For a **disposable local database**, review the model first, then explicitly run `npm exec -w @gym-app/api -- prisma db push` to create the tables. Do not run `db push` against an existing database without reviewing its proposed changes. Set environment variables in the process environment when deploying; do not commit `.env`.
 
 In local development, OpenAPI documentation is available at `http://localhost:3000/api/docs` and its JSON at `/api/docs-json`. Both are disabled when `NODE_ENV=production`. From `apps/api`, `npx prisma studio` loads the local `.env` created above.
 
