@@ -5,6 +5,8 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter } from "expo-router";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
+import { InputOTP } from "../components/ui/input-otp";
+import { LockKeyhole, Smartphone } from "lucide-react-native";
 import { loadAccountProfile, requestPhoneVerification, saveAccountProfile, type AccountProfile, type ProfileInput } from "../features/account/account.api";
 import { logIn, logOut, verifyPhone } from "../features/account/account.slice";
 import { useAppDispatch, useAppSelector } from "../store";
@@ -18,8 +20,10 @@ export default function AccountScreen({ initialMode = "login" }: { initialMode?:
   const mode = initialMode;
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [confirmPassword, setConfirmPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [code, setCode] = useState("");
   const [profile, setProfile] = useState<AccountProfile | null>(null);
@@ -51,22 +55,28 @@ export default function AccountScreen({ initialMode = "login" }: { initialMode?:
   }, [user?.id, user?.phoneVerifiedAt]);
 
   async function submit(): Promise<void> {
+    if (submitting || !phone.trim() || !password) return;
+    if (mode === "signup" && Array.from(password).length < 12) {
+      setError("رمز عبور باید دست‌کم ۱۲ نویسه داشته باشد.");
+      return;
+    }
     if (mode === "signup" && password !== confirmPassword) {
       setError("رمز عبور و تکرار آن یکسان نیستند.");
       return;
     }
-    setBusy(true);
+    setSubmitting(true);
     setError("");
     try {
       const account = await dispatch(logIn({ mode, phone, password })).unwrap();
       setPassword("");
+      setShowPassword(false);
       setConfirmPassword("");
-      if (mode === "signup" && !account.phoneVerifiedAt) await requestPhoneVerification();
+      if (mode === "signup" && !account.phoneVerifiedAt) await sendCode();
       if (account.phoneVerifiedAt) router.replace("/(tabs)");
     } catch (reason: unknown) {
       setError(reason instanceof Error ? reason.message : "ورود انجام نشد.");
     } finally {
-      setBusy(false);
+      setSubmitting(false);
     }
   }
 
@@ -125,133 +135,198 @@ export default function AccountScreen({ initialMode = "login" }: { initialMode?:
     }
   }
 
+  const feedback = error ? (
+    <View style={styles.errorBox}>
+      <Ionicons name="alert-circle-outline" size={20} color={theme.colors.danger} />
+      <Text accessibilityRole="alert" style={styles.error}>
+        {error}
+      </Text>
+    </View>
+  ) : null;
+
   return (
     <SafeAreaView style={styles.page} edges={["top", "bottom"]}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.topBar}>
-          <Pressable accessibilityRole="button" accessibilityLabel="بازگشت" onPress={() => router.canGoBack() ? router.back() : router.replace(user?.phoneVerifiedAt ? "/(tabs)" : "/login")} style={styles.back}>
+          <Pressable accessibilityRole="button" accessibilityLabel="بازگشت" onPress={() => (router.canGoBack() ? router.back() : router.replace(user?.phoneVerifiedAt ? "/(tabs)" : "/login"))} style={styles.back}>
             <Ionicons name="arrow-forward" size={20} color={theme.colors.text} />
           </Pressable>
-          <Text style={styles.brand}>OLYMPIC<Text style={styles.brandDot}>.</Text></Text>
+          <Text style={styles.brand}>
+            OLYMPIC<Text style={styles.brandDot}>.</Text>
+          </Text>
         </View>
         <View style={styles.heading}>
-          <View style={styles.badge}><Ionicons name={user ? "person-outline" : "flash-outline"} size={16} color={theme.colors.primaryText} /><Text style={styles.badgeText}>{user ? "فضای شخصی" : "شروع یک مسیر تازه"}</Text></View>
-          <Text style={styles.title}>{user ? (user.phoneVerifiedAt ? "پروفایل تمرینت" : "تأیید شمارهٔ همراه") : mode === "login" ? "خوش برگشتی!" : "به جمع ما بیا"}</Text>
-          <Text style={styles.description}>{user ? (user.phoneVerifiedAt ? "اطلاعاتت را کامل کن تا تمرین‌ها برای تو شخصی‌تر شوند." : "یک قدم تا تکمیل حساب مانده است.") : mode === "login" ? "با شمارهٔ همراه و رمز عبورت وارد شو و ادامه بده." : "حسابت را بساز و تمرین را با یک شروع قوی پیش ببر."}</Text>
+          <View pointerEvents="none" style={styles.heroRail} />
+          <View pointerEvents="none" style={[styles.heroRail, styles.heroRailInner]} />
+          <View style={styles.heroIcon}>
+            <Ionicons name={user ? (user.phoneVerifiedAt ? "fitness-outline" : "shield-checkmark-outline") : "barbell-outline"} size={30} color={theme.colors.onPrimary} />
+          </View>
+          <Text style={styles.title}>{user ? (user.phoneVerifiedAt ? "پروفایل تمرینت" : "تأیید شمارهٔ همراه") : mode === "login" ? "خوش برگشتی!" : "حساب المپیک بساز"}</Text>
+          {!user && <Text style={styles.description}>{mode === "login" ? "وارد شو و تمرینت را ادامه بده." : "با شمارهٔ همراهت ثبت‌نام کن."}</Text>}
         </View>
         {busy || status === "loading" ? (
           <ActivityIndicator color={theme.colors.primary} />
         ) : user && !user.phoneVerifiedAt ? (
           <View style={styles.panel}>
-            <View style={styles.step}><Text style={styles.stepText}>مرحله ۰۲ / ۰۳</Text><Ionicons name="shield-checkmark-outline" size={20} color={theme.colors.primary} /></View>
-            <Text style={styles.text}>شماره: {user.phoneE164}</Text>
+            <Text style={styles.text}>کد ۶ رقمی شمارهٔ {user.phoneE164}</Text>
             <Text style={styles.description}>کد تأیید آزمایشی در ترمینال API نمایش داده می‌شود و ۱۰ دقیقه اعتبار دارد.</Text>
-            <Input
-              accessibilityLabel="کد تأیید شش‌رقمی"
-              keyboardType="number-pad"
-              maxLength={6}
-              onChangeText={setCode}
-              placeholder="کد تأیید"
-              placeholderTextColor={theme.colors.textSubtle}
-              inputStyle={styles.inputText}
-              variant="outline"
-              value={code}
-            />
-            <Button disabled={busy || code.length !== 6} onPress={() => void confirmCode()}>تأیید شماره</Button>
+            <InputOTP accessibilityLabel="کد تأیید شش‌رقمی" onChangeText={setCode} slotStyle={styles.codeSlot} value={code} />
+            {feedback}
+            <Button disabled={busy || code.length !== 6} onPress={() => void confirmCode()}>
+              تأیید شماره
+            </Button>
             <Pressable accessibilityRole="button" onPress={() => void sendCode()}>
               <Text style={styles.link}>دریافت کد جدید</Text>
             </Pressable>
-            <Button variant="outline" disabled={busy} onPress={() => void logout()}>خروج از حساب</Button>
+            <Button variant="outline" disabled={busy} onPress={() => void logout()}>
+              خروج از حساب
+            </Button>
           </View>
         ) : user ? (
           <View style={styles.panel}>
-            <View style={styles.step}><Text style={styles.stepText}>مرحله ۰۳ / ۰۳</Text><Ionicons name="fitness-outline" size={20} color={theme.colors.primary} /></View>
             <Text style={styles.text}>شمارهٔ تأییدشده: {user.phoneE164}</Text>
             <Text style={styles.description}>{profile ? "اطلاعات ثبت‌شده؛ می‌توانی ویرایش کنی." : "اطلاعات اولیه‌ات را کامل کن."}</Text>
             <Text style={styles.fieldLabel}>نام</Text>
             <Input accessibilityLabel="نام" onChangeText={setName} placeholder="اسم" inputStyle={styles.inputText} variant="outline" value={name} />
-            <Text style={styles.fieldLabel}>سن و قد</Text>
-            <Input accessibilityLabel="سن" keyboardType="number-pad" onChangeText={setAge} placeholder="سن" inputStyle={styles.inputText} variant="outline" value={age} />
-            <Input accessibilityLabel="قد به سانتی‌متر" keyboardType="number-pad" onChangeText={setHeightCm} placeholder="قد (سانتی‌متر)" inputStyle={styles.inputText} variant="outline" value={heightCm} />
+            <View style={styles.metrics}>
+              <View style={styles.metric}>
+                <Text style={styles.fieldLabel}>قد (سانتی‌متر)</Text>
+                <Input accessibilityLabel="قد به سانتی‌متر" keyboardType="number-pad" onChangeText={setHeightCm} placeholder="۱۷۵" inputStyle={styles.inputText} variant="outline" value={heightCm} />
+              </View>
+              <View style={styles.metric}>
+                <Text style={styles.fieldLabel}>سن</Text>
+                <Input accessibilityLabel="سن" keyboardType="number-pad" onChangeText={setAge} placeholder="۲۵" inputStyle={styles.inputText} variant="outline" value={age} />
+              </View>
+            </View>
             <Text style={styles.text}>سابقهٔ تمرین</Text>
-            {(
-              [
-                ["beginner", "تازه‌کار"],
-                ["intermediate", "متوسط"],
-                ["advanced", "پیشرفته"],
-              ] as const
-            ).map(([value, label]) => (
-              <Pressable key={value} style={[styles.choice, experience === value && styles.choiceSelected]} accessibilityRole="radio" accessibilityState={{ selected: experience === value }} onPress={() => setExperience(value)}>
-                <Text style={[styles.choiceText, experience === value && styles.choiceTextSelected]}>
-                  {experience === value ? "✓ " : ""}
-                  {label}
-                </Text>
-              </Pressable>
-            ))}
+            <View style={styles.choices}>
+              {(
+                [
+                  ["beginner", "تازه‌کار"],
+                  ["intermediate", "متوسط"],
+                  ["advanced", "پیشرفته"],
+                ] as const
+              ).map(([value, label]) => (
+                <Pressable
+                  key={value}
+                  style={[styles.choice, experience === value && styles.choiceSelected]}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: experience === value }}
+                  onPress={() => setExperience(value)}
+                >
+                  <Text style={[styles.choiceText, experience === value && styles.choiceTextSelected]}>
+                    {experience === value ? "✓ " : ""}
+                    {label}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
             <Text style={styles.text}>هدف تمرین</Text>
-            {(
-              [
-                ["muscle_gain", "عضله‌سازی"],
-                ["fat_loss", "کاهش چربی"],
-                ["strength", "افزایش قدرت"],
-                ["general_fitness", "تناسب اندام"],
-              ] as const
-            ).map(([value, label]) => (
-              <Pressable key={value} style={[styles.choice, goal === value && styles.choiceSelected]} accessibilityRole="radio" accessibilityState={{ selected: goal === value }} onPress={() => setGoal(value)}>
-                <Text style={[styles.choiceText, goal === value && styles.choiceTextSelected]}>
-                  {goal === value ? "✓ " : ""}
-                  {label}
-                </Text>
-              </Pressable>
-            ))}
-            <Button disabled={busy} onPress={() => void saveProfile()}>ذخیرهٔ اطلاعات</Button>
+            <View style={styles.choices}>
+              {(
+                [
+                  ["muscle_gain", "عضله‌سازی"],
+                  ["fat_loss", "کاهش چربی"],
+                  ["strength", "افزایش قدرت"],
+                  ["general_fitness", "تناسب اندام"],
+                ] as const
+              ).map(([value, label]) => (
+                <Pressable key={value} style={[styles.choice, goal === value && styles.choiceSelected]} accessibilityRole="radio" accessibilityState={{ selected: goal === value }} onPress={() => setGoal(value)}>
+                  <Text style={[styles.choiceText, goal === value && styles.choiceTextSelected]}>
+                    {goal === value ? "✓ " : ""}
+                    {label}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+            {feedback}
+            <Button disabled={busy} onPress={() => void saveProfile()}>
+              ذخیرهٔ اطلاعات
+            </Button>
             <Pressable accessibilityRole="button" onPress={() => void logout()}>
               <Text style={styles.link}>خروج از حساب</Text>
             </Pressable>
           </View>
         ) : (
           <View style={styles.panel}>
-            <View style={styles.step}><Text style={styles.stepText}>مرحله ۰۱ / ۰۳</Text><Ionicons name="lock-closed-outline" size={20} color={theme.colors.primary} /></View>
-            <Text style={styles.fieldLabel}>شمارهٔ همراه</Text>
-            <Input accessibilityLabel="شمارهٔ موبایل" autoComplete="tel" keyboardType="phone-pad" onChangeText={setPhone} placeholder="۰۹۱۲۳۴۵۶۷۸۹" inputStyle={styles.inputText} variant="outline" value={phone} />
-            <Text style={styles.fieldLabel}>رمز عبور</Text>
-            <Input
-              accessibilityLabel="رمز عبور"
-              autoComplete={mode === "login" ? "current-password" : "new-password"}
-              onChangeText={setPassword}
-              placeholder="رمز عبور (حداقل ۱۲ نویسه)"
-              inputStyle={styles.inputText}
-              variant="outline"
-              secureTextEntry
-              value={password}
-            />
-            {mode === "signup" ? <><Text style={styles.fieldLabel}>تکرار رمز عبور</Text><Input
-              accessibilityLabel="تکرار رمز عبور"
-              autoComplete="new-password"
-              onChangeText={setConfirmPassword}
-              placeholder="تکرار رمز عبور"
-              inputStyle={styles.inputText}
-              variant="outline"
-              secureTextEntry
-              value={confirmPassword}
-            /></> : null}
-            <Button disabled={busy} onPress={() => void submit()}>{mode === "login" ? "ورود به حساب" : "ساخت حساب"}</Button>
+            <View style={styles.field}>
+              <Text style={styles.fieldLabel}>شمارهٔ همراه</Text>
+              <Input
+                icon={Smartphone}
+                accessibilityLabel="شمارهٔ موبایل"
+                disabled={submitting}
+                autoComplete="tel"
+                keyboardType="phone-pad"
+                onChangeText={setPhone}
+                placeholder="۰۹۱۲۳۴۵۶۷۸۹"
+                inputStyle={styles.inputText}
+                variant="outline"
+                value={phone}
+              />
+            </View>
+            <View style={styles.field}>
+              <Text style={styles.fieldLabel}>رمز عبور</Text>
+              <Input
+                icon={LockKeyhole}
+                accessibilityLabel="رمز عبور"
+                disabled={submitting}
+                autoComplete={mode === "login" ? "current-password" : "new-password"}
+                onChangeText={setPassword}
+                placeholder="رمز عبورت را وارد کن"
+                inputStyle={styles.inputText}
+                variant="outline"
+                secureTextEntry={!showPassword}
+                rightComponent={
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={showPassword ? "پنهان کردن رمز عبور" : "نمایش رمز عبور"}
+                    onPress={() => setShowPassword(!showPassword)}
+                    hitSlop={6}
+                    style={styles.passwordToggle}
+                  >
+                    <Ionicons name={showPassword ? "eye-off-outline" : "eye-outline"} size={21} color={theme.colors.textMuted} />
+                  </Pressable>
+                }
+                value={password}
+              />
+              {mode === "signup" && <Text style={styles.hint}>حداقل ۱۲ نویسه</Text>}
+            </View>
+            {mode === "signup" && (
+              <View style={styles.field}>
+                <Text style={styles.fieldLabel}>تکرار رمز عبور</Text>
+                <Input
+                  icon={LockKeyhole}
+                  accessibilityLabel="تکرار رمز عبور"
+                  disabled={submitting}
+                  autoComplete="new-password"
+                  onChangeText={setConfirmPassword}
+                  placeholder="تکرار رمز عبور"
+                  inputStyle={styles.inputText}
+                  variant="outline"
+                  secureTextEntry={!showPassword}
+                  value={confirmPassword}
+                />
+              </View>
+            )}
+            {feedback}
+            <Button size="lg" loading={submitting} disabled={!phone.trim() || !password || (mode === "signup" && !confirmPassword)} onPress={() => void submit()}>
+              {mode === "login" ? "ورود به حساب" : "ساخت حساب"}
+            </Button>
             <Pressable
               accessibilityRole="button"
+              disabled={submitting}
               onPress={() => {
                 setError("");
                 router.replace(mode === "login" ? "/register" : "/login");
               }}
             >
-              <Text style={styles.switchText}>{mode === "login" ? "هنوز حساب نداری؟  " : "از قبل حساب داری؟  "}<Text style={styles.link}>{mode === "login" ? "ثبت‌نام کن" : "وارد شو"}</Text></Text>
+              <Text style={styles.switchText}>
+                {mode === "login" ? "هنوز حساب نداری؟  " : "از قبل حساب داری؟  "}
+                <Text style={styles.link}>{mode === "login" ? "ثبت‌نام کن" : "وارد شو"}</Text>
+              </Text>
             </Pressable>
           </View>
         )}
-        {error ? (
-          <Text accessibilityRole="alert" style={styles.error}>
-            {error}
-          </Text>
-        ) : null}
       </ScrollView>
     </SafeAreaView>
   );
@@ -260,27 +335,34 @@ export default function AccountScreen({ initialMode = "login" }: { initialMode?:
 const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
     page: { flex: 1, backgroundColor: theme.colors.background },
-    content: { flexGrow: 1, padding: 24, paddingBottom: 40, gap: 24 },
+    content: { flexGrow: 1, width: "100%", maxWidth: 520, alignSelf: "center", padding: 20, paddingBottom: 40, gap: 18 },
     topBar: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
     back: { width: 42, height: 42, borderRadius: 14, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.surface, alignItems: "center", justifyContent: "center" },
     brand: { color: theme.colors.text, fontSize: 16, fontFamily: "Vazirmatn_700Bold", letterSpacing: 2 },
     brandDot: { color: theme.colors.primary },
-    heading: { gap: 12, alignItems: "flex-end", paddingVertical: 10 },
-    badge: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, backgroundColor: theme.colors.primaryMuted },
-    badgeText: { color: theme.colors.primaryText, fontSize: 11, fontFamily: "Vazirmatn_600SemiBold" },
+    heading: { gap: 7, alignItems: "flex-end", padding: 22, borderRadius: 26, overflow: "hidden", backgroundColor: theme.colors.surfaceRaised },
+    heroRail: { position: "absolute", left: -28, top: -110, height: 300, width: 122, borderRadius: 36, backgroundColor: theme.colors.primaryMuted, transform: [{ rotate: "28deg" }] },
+    heroRailInner: { left: -47, backgroundColor: theme.colors.surface, width: 102 },
+    heroIcon: { width: 52, height: 52, borderRadius: 17, justifyContent: "center", alignItems: "center", backgroundColor: theme.colors.primary, marginBottom: 4 },
     title: { color: theme.colors.text, fontSize: 30, lineHeight: 44, fontFamily: "Vazirmatn_700Bold", textAlign: "right" },
     description: { color: theme.colors.textMuted, fontFamily: "Vazirmatn_400Regular", textAlign: "right", lineHeight: 26 },
-    panel: { padding: 22, backgroundColor: theme.colors.surface, borderRadius: 26, borderWidth: 1, borderColor: theme.colors.border, gap: 15 },
-    step: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: theme.colors.border },
-    stepText: { color: theme.colors.primaryText, fontFamily: "Vazirmatn_600SemiBold", fontSize: 12 },
-    fieldLabel: { color: theme.colors.textMuted, fontFamily: "Vazirmatn_600SemiBold", textAlign: "right", fontSize: 12 },
+    panel: { padding: 18, backgroundColor: theme.colors.surface, borderRadius: 26, borderWidth: 1, borderColor: theme.colors.border, gap: 15 },
+    field: { gap: 6 },
+    fieldLabel: { color: theme.colors.text, fontFamily: "Vazirmatn_600SemiBold", textAlign: "right", fontSize: 13 },
+    hint: { color: theme.colors.textMuted, fontFamily: "Vazirmatn_400Regular", textAlign: "right", fontSize: 12 },
+    passwordToggle: { minWidth: 32, minHeight: 36, alignItems: "center", justifyContent: "center" },
+    codeSlot: { borderRadius: 12, backgroundColor: theme.colors.background },
+    metrics: { flexDirection: "row", gap: 12 },
+    metric: { flex: 1, gap: 6 },
     text: { color: theme.colors.text, fontFamily: "Vazirmatn_600SemiBold", textAlign: "right" },
     inputText: { textAlign: "right", fontFamily: "Vazirmatn_400Regular" },
-    choice: { paddingHorizontal: 16, paddingVertical: 12, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.background, borderRadius: 14 },
+    choices: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8 },
+    choice: { minHeight: 44, justifyContent: "center", paddingHorizontal: 13, paddingVertical: 8, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.background, borderRadius: 14 },
     choiceSelected: { borderColor: theme.colors.primary, backgroundColor: theme.colors.primaryMuted },
     choiceText: { color: theme.colors.textMuted, fontFamily: "Vazirmatn_500Medium", textAlign: "right" },
     choiceTextSelected: { color: theme.colors.primaryText },
     switchText: { color: theme.colors.textMuted, fontFamily: "Vazirmatn_500Medium", textAlign: "center" },
     link: { color: theme.colors.primaryText, fontFamily: "Vazirmatn_500Medium", textAlign: "right" },
-    error: { color: theme.colors.danger, textAlign: "right", fontFamily: "Vazirmatn_400Regular" },
+    errorBox: { flexDirection: "row-reverse", alignItems: "center", gap: 9, borderRadius: 14, borderWidth: 1, borderColor: theme.colors.danger, backgroundColor: theme.colors.surface, padding: 12 },
+    error: { flex: 1, color: theme.colors.danger, textAlign: "right", fontFamily: "Vazirmatn_400Regular" },
   });
