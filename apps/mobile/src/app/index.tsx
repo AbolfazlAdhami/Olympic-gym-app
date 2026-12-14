@@ -6,7 +6,7 @@ import { loadAccount } from "../features/account/account.slice";
 import { useAppDispatch, useAppSelector } from "../store";
 
 export default function EntryScreen() {
-  const [seen, setSeen] = useState<boolean | null>(false);
+  const [seen, setSeen] = useState<boolean | null>(null);
   const { user, status } = useAppSelector((state) => state.account);
   const dispatch = useAppDispatch();
   useEffect(() => {
@@ -37,7 +37,7 @@ export default function EntryScreen() {
         </Pressable>
       </View>
     );
-  if (seen) return <Redirect href="/onboarding" />;
+  if (!seen) return <Redirect href="/onboarding" />;
   if (!user) return <Redirect href="/login" />;
   return <Redirect href={user.phoneVerifiedAt ? "/(tabs)" : "/account"} />;
 }

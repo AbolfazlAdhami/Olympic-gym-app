@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useFormik, type FormikErrors } from "formik";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -7,10 +8,13 @@ import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { InputOTP } from "../components/ui/input-otp";
 import { LockKeyhole, Smartphone } from "lucide-react-native";
-import { loadAccountProfile, requestPhoneVerification, saveAccountProfile, type AccountProfile, type ProfileInput } from "../features/account/account.api";
+import { loadAccountProfile, requestPhoneVerification, saveAccountProfile, type AccountProfile } from "../features/account/account.api";
+import { profileFormValues, profilePayload, validateProfile } from "../features/account/profile-form";
 import { logIn, logOut, verifyPhone } from "../features/account/account.slice";
 import { useAppDispatch, useAppSelector } from "../store";
 import { useThemedStyles, type AppTheme } from "../styles/useThemedStyles";
+
+type Credentials = { phone: string; password: string; confirmPassword: string };
 
 export default function AccountScreen({ initialMode = "login" }: { initialMode?: "signup" | "login" }) {
   const [theme, styles] = useThemedStyles(createStyles);
@@ -18,67 +22,92 @@ export default function AccountScreen({ initialMode = "login" }: { initialMode?:
   const dispatch = useAppDispatch();
   const { user, status } = useAppSelector((state) => state.account);
   const mode = initialMode;
-  const [phone, setPhone] = useState("");
-  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [confirmPassword, setConfirmPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [code, setCode] = useState("");
-  const [profile, setProfile] = useState<AccountProfile | null>(null);
-  const [name, setName] = useState("");
-  const [age, setAge] = useState("");
-  const [heightCm, setHeightCm] = useState("");
-  const [experience, setExperience] = useState<ProfileInput["experience"]>("beginner");
-  const [goal, setGoal] = useState<ProfileInput["goal"]>("muscle_gain");
+  const [profileResult, setProfileResult] = useState<{
+    userId: string;
+    profile: AccountProfile | null;
+    failed?: boolean;
+  }>();
+  const [profileRetry, setProfileRetry] = useState(0);
+  const verifiedUserId = user?.phoneVerifiedAt ? user.id : undefined;
+  const loadedProfile = profileResult?.userId === verifiedUserId ? profileResult : undefined;
+  const profile = loadedProfile?.profile ?? null;
 
   useEffect(() => {
-    if (!user?.phoneVerifiedAt) return;
+    if (!verifiedUserId) return;
     let active = true;
     void loadAccountProfile()
       .then((saved) => {
-        if (!active || !saved) return;
-        setProfile(saved);
-        setName(saved.name);
-        setAge(String(saved.age));
-        setHeightCm(String(saved.heightCm));
-        setExperience(saved.experience);
-        setGoal(saved.goal);
+        if (active) setProfileResult({ userId: verifiedUserId, profile: saved });
       })
       .catch(() => {
-        if (active) setError("پروفایل بارگذاری نشد؛ دوباره تلاش کنید.");
+        if (active) setProfileResult({ userId: verifiedUserId, profile: null, failed: true });
       });
     return () => {
       active = false;
     };
-  }, [user?.id, user?.phoneVerifiedAt]);
+  }, [verifiedUserId, profileRetry]);
 
-  async function submit(): Promise<void> {
-    if (submitting || !phone.trim() || !password) return;
-    if (mode === "signup" && Array.from(password).length < 12) {
-      setError("رمز عبور باید دست‌کم ۱۲ نویسه داشته باشد.");
-      return;
-    }
-    if (mode === "signup" && password !== confirmPassword) {
-      setError("رمز عبور و تکرار آن یکسان نیستند.");
-      return;
-    }
-    setSubmitting(true);
-    setError("");
-    try {
-      const account = await dispatch(logIn({ mode, phone, password })).unwrap();
-      setPassword("");
-      setShowPassword(false);
-      setConfirmPassword("");
-      if (mode === "signup" && !account.phoneVerifiedAt) await sendCode();
-      if (account.phoneVerifiedAt) router.replace("/(tabs)");
-    } catch (reason: unknown) {
-      setError(reason instanceof Error ? reason.message : "ورود انجام نشد.");
-    } finally {
-      setSubmitting(false);
-    }
-  }
+  const credentials = useFormik<Credentials>({
+    initialValues: { phone: "", password: "", confirmPassword: "" },
+    validate(values) {
+      const errors: FormikErrors<Credentials> = {};
+      if (!values.phone.trim()) errors.phone = "شمارهٔ همراه را وارد کن.";
+      if (!values.password) errors.password = "رمز عبور را وارد کن.";
+      else if (mode === "signup" && Array.from(values.password).length < 12) {
+        errors.password = "رمز عبور باید دست‌کم ۱۲ نویسه داشته باشد.";
+      }
+      if (mode === "signup" && values.password !== values.confirmPassword) {
+        errors.confirmPassword = "رمز عبور و تکرار آن یکسان نیستند.";
+      }
+      return errors;
+    },
+    async onSubmit({ phone, password }, { resetForm }) {
+      setError("");
+      try {
+        const account = await dispatch(logIn({ mode, phone: phone.trim(), password })).unwrap();
+        resetForm();
+        setShowPassword(false);
+        if (mode === "signup" && !account.phoneVerifiedAt) await sendCode();
+        if (account.phoneVerifiedAt) router.replace("/(tabs)");
+      } catch (reason: unknown) {
+        setError(reason instanceof Error ? reason.message : "ورود انجام نشد.");
+      }
+    },
+  });
+
+  const profileForm = useFormik({
+    initialValues: profileFormValues(profile),
+    enableReinitialize: true,
+    validate: validateProfile,
+    async onSubmit(values, { resetForm }) {
+      if (!verifiedUserId) return;
+      setError("");
+      try {
+        const saved = await saveAccountProfile(profilePayload(values));
+        setProfileResult({ userId: verifiedUserId, profile: saved });
+        resetForm({ values: profileFormValues(saved) });
+      } catch (reason: unknown) {
+        setError(reason instanceof Error ? reason.message : "ذخیرهٔ اطلاعات انجام نشد.");
+      }
+    },
+  });
+
+  const verification = useFormik({
+    initialValues: { code: "" },
+    async onSubmit({ code }, { resetForm }) {
+      setError("");
+      try {
+        await dispatch(verifyPhone(code)).unwrap();
+        resetForm();
+        router.replace("/(tabs)");
+      } catch (reason: unknown) {
+        setError(reason instanceof Error ? reason.message : "کد تأیید نشد.");
+      }
+    },
+  });
 
   async function sendCode(): Promise<void> {
     setBusy(true);
@@ -92,41 +121,13 @@ export default function AccountScreen({ initialMode = "login" }: { initialMode?:
     }
   }
 
-  async function confirmCode(): Promise<void> {
-    setBusy(true);
-    setError("");
-    try {
-      await dispatch(verifyPhone(code)).unwrap();
-      setCode("");
-      router.replace("/(tabs)");
-    } catch (reason: unknown) {
-      setError(reason instanceof Error ? reason.message : "کد تأیید نشد.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function saveProfile(): Promise<void> {
-    setBusy(true);
-    setError("");
-    const digits = (value: string) => value.replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x06f0)).replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x0660));
-    try {
-      const saved = await saveAccountProfile({ name, age: Number(digits(age)), heightCm: Number(digits(heightCm)), experience, goal });
-      setProfile(saved);
-    } catch (reason: unknown) {
-      setError(reason instanceof Error ? reason.message : "ذخیرهٔ اطلاعات انجام نشد.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function logout(): Promise<void> {
     setBusy(true);
     setError("");
     try {
       await dispatch(logOut()).unwrap();
-      setProfile(null);
-      setCode("");
+      setProfileResult(undefined);
+      verification.resetForm();
       router.replace("/login");
     } catch {
       setError("خروج انجام نشد. دوباره تلاش کنید.");
@@ -135,6 +136,7 @@ export default function AccountScreen({ initialMode = "login" }: { initialMode?:
     }
   }
 
+  const { experience, goal } = profileForm.values;
   const feedback = error ? (
     <View style={styles.errorBox}>
       <Ionicons name="alert-circle-outline" size={20} color={theme.colors.danger} />
@@ -170,15 +172,34 @@ export default function AccountScreen({ initialMode = "login" }: { initialMode?:
           <View style={styles.panel}>
             <Text style={styles.text}>کد ۶ رقمی شمارهٔ {user.phoneE164}</Text>
             <Text style={styles.description}>کد تأیید آزمایشی در ترمینال API نمایش داده می‌شود و ۱۰ دقیقه اعتبار دارد.</Text>
-            <InputOTP accessibilityLabel="کد تأیید شش‌رقمی" onChangeText={setCode} slotStyle={styles.codeSlot} value={code} />
+            <InputOTP accessibilityLabel="کد تأیید شش‌رقمی" onChangeText={verification.handleChange("code")} slotStyle={styles.codeSlot} value={verification.values.code} disabled={verification.isSubmitting} />
             {feedback}
-            <Button disabled={busy || code.length !== 6} onPress={() => void confirmCode()}>
+            <Button loading={verification.isSubmitting} disabled={verification.values.code.length !== 6} onPress={() => void verification.submitForm()}>
               تأیید شماره
             </Button>
-            <Pressable accessibilityRole="button" onPress={() => void sendCode()}>
+            <Pressable accessibilityRole="button" disabled={verification.isSubmitting} onPress={() => void sendCode()}>
               <Text style={styles.link}>دریافت کد جدید</Text>
             </Pressable>
-            <Button variant="outline" disabled={busy} onPress={() => void logout()}>
+            <Button variant="outline" disabled={verification.isSubmitting} onPress={() => void logout()}>
+              خروج از حساب
+            </Button>
+          </View>
+        ) : user && !loadedProfile ? (
+          <ActivityIndicator accessibilityLabel="در حال دریافت پروفایل" color={theme.colors.primary} />
+        ) : user && loadedProfile?.failed ? (
+          <View style={styles.panel}>
+            <Text accessibilityRole="alert" style={styles.error}>
+              پروفایل بارگذاری نشد.
+            </Text>
+            <Button
+              onPress={() => {
+                setProfileResult(undefined);
+                setProfileRetry((attempt) => attempt + 1);
+              }}
+            >
+              تلاش دوباره
+            </Button>
+            <Button variant="outline" onPress={() => void logout()}>
               خروج از حساب
             </Button>
           </View>
@@ -187,15 +208,47 @@ export default function AccountScreen({ initialMode = "login" }: { initialMode?:
             <Text style={styles.text}>شمارهٔ تأییدشده: {user.phoneE164}</Text>
             <Text style={styles.description}>{profile ? "اطلاعات ثبت‌شده؛ می‌توانی ویرایش کنی." : "اطلاعات اولیه‌ات را کامل کن."}</Text>
             <Text style={styles.fieldLabel}>نام</Text>
-            <Input accessibilityLabel="نام" onChangeText={setName} placeholder="اسم" inputStyle={styles.inputText} variant="outline" value={name} />
+            <Input
+              accessibilityLabel="نام"
+              onChangeText={profileForm.handleChange("name")}
+              onBlur={profileForm.handleBlur("name")}
+              error={profileForm.touched.name ? profileForm.errors.name : undefined}
+              disabled={profileForm.isSubmitting}
+              placeholder="اسم"
+              inputStyle={styles.inputText}
+              variant="outline"
+              value={profileForm.values.name}
+            />
             <View style={styles.metrics}>
               <View style={styles.metric}>
                 <Text style={styles.fieldLabel}>قد (سانتی‌متر)</Text>
-                <Input accessibilityLabel="قد به سانتی‌متر" keyboardType="number-pad" onChangeText={setHeightCm} placeholder="۱۷۵" inputStyle={styles.inputText} variant="outline" value={heightCm} />
+                <Input
+                  accessibilityLabel="قد به سانتی‌متر"
+                  keyboardType="number-pad"
+                  onChangeText={profileForm.handleChange("heightCm")}
+                  onBlur={profileForm.handleBlur("heightCm")}
+                  error={profileForm.touched.heightCm ? profileForm.errors.heightCm : undefined}
+                  disabled={profileForm.isSubmitting}
+                  placeholder="۱۷۵"
+                  inputStyle={styles.inputText}
+                  variant="outline"
+                  value={profileForm.values.heightCm}
+                />
               </View>
               <View style={styles.metric}>
                 <Text style={styles.fieldLabel}>سن</Text>
-                <Input accessibilityLabel="سن" keyboardType="number-pad" onChangeText={setAge} placeholder="۲۵" inputStyle={styles.inputText} variant="outline" value={age} />
+                <Input
+                  accessibilityLabel="سن"
+                  keyboardType="number-pad"
+                  onChangeText={profileForm.handleChange("age")}
+                  onBlur={profileForm.handleBlur("age")}
+                  error={profileForm.touched.age ? profileForm.errors.age : undefined}
+                  disabled={profileForm.isSubmitting}
+                  placeholder="۲۵"
+                  inputStyle={styles.inputText}
+                  variant="outline"
+                  value={profileForm.values.age}
+                />
               </View>
             </View>
             <Text style={styles.text}>سابقهٔ تمرین</Text>
@@ -212,7 +265,8 @@ export default function AccountScreen({ initialMode = "login" }: { initialMode?:
                   style={[styles.choice, experience === value && styles.choiceSelected]}
                   accessibilityRole="radio"
                   accessibilityState={{ selected: experience === value }}
-                  onPress={() => setExperience(value)}
+                  disabled={profileForm.isSubmitting}
+                  onPress={() => void profileForm.setFieldValue("experience", value)}
                 >
                   <Text style={[styles.choiceText, experience === value && styles.choiceTextSelected]}>
                     {experience === value ? "✓ " : ""}
@@ -231,7 +285,14 @@ export default function AccountScreen({ initialMode = "login" }: { initialMode?:
                   ["general_fitness", "تناسب اندام"],
                 ] as const
               ).map(([value, label]) => (
-                <Pressable key={value} style={[styles.choice, goal === value && styles.choiceSelected]} accessibilityRole="radio" accessibilityState={{ selected: goal === value }} onPress={() => setGoal(value)}>
+                <Pressable
+                  key={value}
+                  style={[styles.choice, goal === value && styles.choiceSelected]}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: goal === value }}
+                  disabled={profileForm.isSubmitting}
+                  onPress={() => void profileForm.setFieldValue("goal", value)}
+                >
                   <Text style={[styles.choiceText, goal === value && styles.choiceTextSelected]}>
                     {goal === value ? "✓ " : ""}
                     {label}
@@ -240,10 +301,10 @@ export default function AccountScreen({ initialMode = "login" }: { initialMode?:
               ))}
             </View>
             {feedback}
-            <Button disabled={busy} onPress={() => void saveProfile()}>
+            <Button loading={profileForm.isSubmitting} onPress={() => void profileForm.submitForm()}>
               ذخیرهٔ اطلاعات
             </Button>
-            <Pressable accessibilityRole="button" onPress={() => void logout()}>
+            <Pressable accessibilityRole="button" disabled={profileForm.isSubmitting} onPress={() => void logout()}>
               <Text style={styles.link}>خروج از حساب</Text>
             </Pressable>
           </View>
@@ -254,14 +315,16 @@ export default function AccountScreen({ initialMode = "login" }: { initialMode?:
               <Input
                 icon={Smartphone}
                 accessibilityLabel="شمارهٔ موبایل"
-                disabled={submitting}
+                disabled={credentials.isSubmitting}
                 autoComplete="tel"
                 keyboardType="phone-pad"
-                onChangeText={setPhone}
+                onChangeText={credentials.handleChange("phone")}
+                onBlur={credentials.handleBlur("phone")}
+                error={credentials.touched.phone ? credentials.errors.phone : undefined}
                 placeholder="۰۹۱۲۳۴۵۶۷۸۹"
                 inputStyle={styles.inputText}
                 variant="outline"
-                value={phone}
+                value={credentials.values.phone}
               />
             </View>
             <View style={styles.field}>
@@ -269,9 +332,11 @@ export default function AccountScreen({ initialMode = "login" }: { initialMode?:
               <Input
                 icon={LockKeyhole}
                 accessibilityLabel="رمز عبور"
-                disabled={submitting}
+                disabled={credentials.isSubmitting}
                 autoComplete={mode === "login" ? "current-password" : "new-password"}
-                onChangeText={setPassword}
+                onChangeText={credentials.handleChange("password")}
+                onBlur={credentials.handleBlur("password")}
+                error={credentials.touched.password ? credentials.errors.password : undefined}
                 placeholder="رمز عبورت را وارد کن"
                 inputStyle={styles.inputText}
                 variant="outline"
@@ -287,7 +352,7 @@ export default function AccountScreen({ initialMode = "login" }: { initialMode?:
                     <Ionicons name={showPassword ? "eye-off-outline" : "eye-outline"} size={21} color={theme.colors.textMuted} />
                   </Pressable>
                 }
-                value={password}
+                value={credentials.values.password}
               />
               {mode === "signup" && <Text style={styles.hint}>حداقل ۱۲ نویسه</Text>}
             </View>
@@ -297,24 +362,26 @@ export default function AccountScreen({ initialMode = "login" }: { initialMode?:
                 <Input
                   icon={LockKeyhole}
                   accessibilityLabel="تکرار رمز عبور"
-                  disabled={submitting}
+                  disabled={credentials.isSubmitting}
                   autoComplete="new-password"
-                  onChangeText={setConfirmPassword}
+                  onChangeText={credentials.handleChange("confirmPassword")}
+                  onBlur={credentials.handleBlur("confirmPassword")}
+                  error={credentials.touched.confirmPassword ? credentials.errors.confirmPassword : undefined}
                   placeholder="تکرار رمز عبور"
                   inputStyle={styles.inputText}
                   variant="outline"
                   secureTextEntry={!showPassword}
-                  value={confirmPassword}
+                  value={credentials.values.confirmPassword}
                 />
               </View>
             )}
             {feedback}
-            <Button size="lg" loading={submitting} disabled={!phone.trim() || !password || (mode === "signup" && !confirmPassword)} onPress={() => void submit()}>
+            <Button size="lg" loading={credentials.isSubmitting} onPress={() => void credentials.submitForm()}>
               {mode === "login" ? "ورود به حساب" : "ساخت حساب"}
             </Button>
             <Pressable
               accessibilityRole="button"
-              disabled={submitting}
+              disabled={credentials.isSubmitting}
               onPress={() => {
                 setError("");
                 router.replace(mode === "login" ? "/register" : "/login");
