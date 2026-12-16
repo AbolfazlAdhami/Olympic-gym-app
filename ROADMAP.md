@@ -1,13 +1,15 @@
 # Roadmap
 
-This plan starts from the **working Olympic Android app already published on Myket**. The first development stream is the API and phone accounts. The existing public `develop/media` files on GitHub are a temporary source for exercise images/GIFs, subject to device reachability and usage checks; the app must be able to switch to VPS storage later. Each verified account can receive one free AI-assisted program; later programs and tracking require a subscription. See [the feature plan](docs/FEATURE_PLAN.md) and [media delivery plan](docs/MEDIA_DELIVERY.md). Unchecked work is planned, not implemented.
+This plan starts from the **working Olympic Android app already published on Myket**. The first development stream is the API and phone accounts. The existing public `develop/media` files on GitHub are a temporary source for exercise images/GIFs, subject to device reachability and usage checks; the app must be able to switch to VPS storage later. The plan includes one free AI-assisted program per verified account, with a subscription for later programs and tracking. See [the feature plan](docs/FEATURE_PLAN.md) and [media delivery plan](docs/MEDIA_DELIVERY.md). Checked items are complete at the scope stated. Open items may have partial implementation.
 
 ## Production baseline and first safeguards
 
 The published app has Persian/RTL exercise browsing, local SQLite catalog, a device-local profile and favorites. The source checkout now resolves media from GitHub; keep the published app functional throughout migration.
 
 - [ ] Record current Myket build/version, install size, startup/search behavior, offline behavior and update path on a real device.
-- [ ] Establish reproducible lint, typecheck, tests and release builds; check current catalog IDs and media paths.
+- [x] Run mobile lint, API and mobile typechecks, and automated tests from the workspace. The 2026-12-16 review passed 16 API tests and 7 mobile tests.
+- [x] Validate the 1,324 stable catalog IDs and check that all referenced image and GIF paths exist in the checkout.
+- [ ] Run and record a reproducible Android release build for Myket.
 - [ ] Define a staged rollout, monitoring and rollback before removing bundled assets or changing onboarding.
 
 This is the short entry checklist for M1, not a separate feature milestone that delays the API.
@@ -18,22 +20,24 @@ This is the short entry checklist for M1, not a separate feature milestone that 
 
 ### API and identity
 
-In progress: Prisma models for users/sessions/profile, phone/password signup/login, development-only terminal verification and a separate mobile account screen. Database provisioning is pending. SMS ownership verification, recovery, production abuse controls, device tests and release checks remain open, so the M1 exit criteria are not met.
-
-- [ ] Set up a NestJS modular API, PostgreSQL, migrations, HTTPS, environment secrets, backups, logs without sensitive payloads and health checks on the VPS.
-- [ ] Choose phone sign-in (password, OTP or both), launch countries, SMS provider, verification and account recovery. Normalize phone numbers and handle Persian digits.
-- [ ] Implement signup, phone verification, login, refresh/revocation and logout; protect user-owned routes and limit abuse.
-- [ ] Keep free exercise browsing available without an account. Explain how the existing device-local profile/favorites relate to a new account before migrating anything.
-- [ ] Add versioned API contracts, validation and tests for authentication, ownership, replay, expiry and error responses.
+- [x] Set up the modular NestJS API, local PostgreSQL 17 in Compose, Prisma 7 models and a development seed. Local provisioning used `prisma db push`; the exercise seed was verified with 1,324 rows.
+- [ ] Set up the production VPS with versioned database migrations, HTTPS, environment secrets, backups, health checks and logs without sensitive payloads.
+- [x] Implement phone-number and password signup/sign-in, including normalization of Persian and Arabic digits and support for Iranian local numbers.
+- [x] Implement development-only terminal verification, refresh-token rotation and revocation, sign-out, and account-scoped profile access. Add per-process request limits for auth.
+- [x] Add Persian onboarding, mobile signup/sign-in and phone code entry, and secure token storage.
+- [x] Add versioned API routes, request DTO validation, development Swagger docs, and automated coverage for session rotation/revocation, terminal-code expiry and reuse, profile ownership and validation errors.
+- [ ] Decide launch countries and SMS provider. Implement production phone verification, account recovery and production abuse controls, then verify the complete flow on Android.
+- [ ] Reconcile the mobile access guard with the planned guest catalog. The catalog API is public, and the current mobile exercise screens require a verified account.
+- [ ] Define and verify what happens to existing device-local profiles and favorites on update. The new mobile source no longer reads the former SQLite data.
 
 ### Catalog and media migration
 
-- [ ] Choose the single published source for catalog metadata and immutable release IDs; preserve all stable exercise IDs and relative media paths through a controlled mapping.
-- [ ] Verify public `develop/media` access from release Android devices and the target networks. Use direct, immutable file URLs pinned to a release commit; do not make a GitHub API request for each image or GIF.
-- [ ] Publish a versioned catalog manifest with schema version, checksum, record count and media base URL; check every referenced file before release.
-- [ ] Change the mobile app to fetch catalog releases and media, cache recently viewed exercises on-device, and show clear loading/offline/failure states. First view of an uncached exercise requires a connection.
+- [x] Use `data/exercises.fa.json` as the published catalog source, with stable IDs and relative media paths. Expose a versioned release endpoint with schema version, checksum, record count and media base URL.
+- [x] Fetch catalog pages and details from the API on mobile, resolve media against the configured base URL, and cache viewed images/GIFs on disk. The default host uses direct GitHub raw URLs pinned to a commit.
+- [ ] Verify the pinned release's files and representative JPG/GIF requests from release Android devices on target networks.
+- [ ] Cache recently viewed exercise metadata for offline access and confirm loading, failure, retry and cache behavior on a device. Uncached exercises need an internet connection.
 - [ ] Release in stages: verify remote catalog/media while the existing bundle is available; measure size, traffic, error rates and load performance; only then ship a smaller build without bundled GIFs/images. Keep rollback to the last compatible release.
-- [ ] Keep hosting behind a configurable media base URL/manifest. Define the traffic, reliability or policy trigger for moving files to VPS storage, and test that switch without changing exercise IDs.
+- [ ] Test switching the configurable media base URL to VPS storage without changing exercise IDs. See the migration trigger below.
 
 **Exit:** Phone accounts work end to end; every free exercise resolves to published metadata and reachable media; the smaller Myket build passes device checks and the previous release remains recoverable. Browsing does not require a subscription.
 
@@ -41,7 +45,8 @@ In progress: Prisma models for users/sessions/profile, phone/password signup/log
 
 **Goal:** Every verified account can generate one useful training program for free, then review and activate it.
 
-- [ ] Collect goal, experience, schedule, session length, equipment, optional current/target weight, preferences and movement limitations with privacy controls.
+- [x] Let verified users load and edit a basic fitness profile with name, age, height, training goal and experience.
+- [ ] Extend the fitness profile with schedule, session length, equipment, optional current/target weight, preferences and movement limitations with privacy controls.
 - [ ] Define supported program templates, volume/frequency, progression and session duration rules. Keep numeric decisions deterministic.
 - [ ] Choose AI provider, consent, server-side key handling, cost/time limits and evaluation cases for program generation. The model may suggest structure and explain choices; validate every field and published exercise ID before saving.
 - [ ] Define the free allowance as **one successfully generated, reviewable program per verified account**. Make requests idempotent; failed or invalid generation does not consume the allowance. Decide whether editing the same program and regeneration count as another program.
