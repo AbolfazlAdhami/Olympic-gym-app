@@ -96,6 +96,7 @@ This is the short entry checklist for M1, not a separate feature milestone that 
 
 ## M7 — Adaptive coaching and content operations
 
+- [x] Add the Next.js landing page and a local read-only dashboard that previews published catalog data.
 - [ ] Add explainable progression/deload suggestions using workout and recovery history, with user approval and program versioning.
 - [ ] Build protected admin review, catalog enrichment and immutable dataset publication with audit trail and rollback.
 - [ ] Keep AI-enriched exercise and safety content in draft until human review.

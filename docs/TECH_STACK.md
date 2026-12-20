@@ -15,12 +15,9 @@ Stack is intentionally JavaScript/TypeScript-first, with Python for AI/data work
 - Localization: `i18next`/`react-i18next` with RTL support and explicit Persian locale formatting.
 - Charts: select a maintained React Native chart library after evaluating accessibility, RTL, performance, and Expo compatibility.
 
-## Admin web
-- React + TypeScript + Vite.
-- React Router or TanStack Router; choose one.
-- TanStack Query.
-- React Hook Form + Zod.
-- Component library: choose a compatible, accessible library (e.g. shadcn/ui built on Radix) and define RTL support before adoption.
+## Web
+- Next.js App Router + React + TypeScript for the Persian RTL landing page and admin dashboard.
+- The read-only development dashboard uses server components and the public catalog API.
 - Admin must use backend APIs; AI provider keys must never be browser-exposed.
 
 ## Backend
@@ -73,7 +70,7 @@ Stack is intentionally JavaScript/TypeScript-first, with Python for AI/data work
 ```text
 apps/
   mobile/
-  admin/
+  web/
   api/
 packages/
   contracts/
@@ -98,7 +95,7 @@ docs/
 | ORM | Prisma |
 | DB | PostgreSQL |
 | Queue | Redis + BullMQ, add when async jobs are needed |
-| Admin | React + Vite |
+| Web | Next.js App Router + React + TypeScript |
 | Validation | Zod contracts; avoid duplicate schema sources |
 | Mobile server state | TanStack Query |
 | Mobile local state | Zustand, selectively |
