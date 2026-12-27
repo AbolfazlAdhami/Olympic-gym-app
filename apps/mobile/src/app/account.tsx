@@ -9,6 +9,8 @@ import { Input } from "../components/ui/input";
 import { InputOTP } from "../components/ui/input-otp";
 import { LockKeyhole, Smartphone } from "lucide-react-native";
 import { loadAccountProfile, requestPhoneVerification, saveAccountProfile, type AccountProfile } from "../features/account/account.api";
+import { accountDebug } from "../features/account/account.debug";
+import { accountErrorMessage } from "../features/account/account-errors";
 import { profileFormValues, profilePayload, validateProfile } from "../features/account/profile-form";
 import { logIn, logOut, verifyPhone } from "../features/account/account.slice";
 import { useAppDispatch, useAppSelector } from "../store";
@@ -88,19 +90,28 @@ export default function AccountScreen({ initialMode = "login" }: { initialMode?:
       return errors;
     },
     async onSubmit({ phone, password }, { resetForm }) {
+      accountDebug("form.validated", { mode });
       Keyboard.dismiss();
       setError("");
       try {
         const account = await dispatch(logIn({ mode, phone: phone.trim(), password })).unwrap();
+        accountDebug("auth.completed", { mode, phoneVerified: Boolean(account.phoneVerifiedAt) });
         resetForm();
         setShowPassword(false);
         if (mode === "signup" && !account.phoneVerifiedAt) await sendCode();
         if (account.phoneVerifiedAt) router.replace("/(tabs)");
       } catch (reason: unknown) {
-        setError(reason instanceof Error ? reason.message : "ورود انجام نشد.");
+        accountDebug("auth.failed", { mode });
+        setError(accountErrorMessage(reason, "ورود انجام نشد."));
       }
     },
   });
+
+  function submitCredentials() {
+    if (credentials.isSubmitting) return;
+    accountDebug("form.submitted", { mode });
+    void credentials.submitForm();
+  }
 
   const profileForm = useFormik({
     initialValues: profileFormValues(profile),
@@ -122,24 +133,30 @@ export default function AccountScreen({ initialMode = "login" }: { initialMode?:
   const verification = useFormik({
     initialValues: { code: "" },
     async onSubmit({ code }, { resetForm }) {
+      accountDebug("verification.confirm_started");
       setError("");
       try {
         await dispatch(verifyPhone(code)).unwrap();
+        accountDebug("verification.confirmed");
         resetForm();
         router.replace("/(tabs)");
       } catch (reason: unknown) {
-        setError(reason instanceof Error ? reason.message : "کد تأیید نشد.");
+        accountDebug("verification.confirm_failed");
+        setError(accountErrorMessage(reason, "کد تأیید نشد."));
       }
     },
   });
 
   async function sendCode(): Promise<void> {
+    accountDebug("verification.request_started");
     setBusy(true);
     setError("");
     try {
       await requestPhoneVerification();
+      accountDebug("verification.request_completed");
     } catch (reason: unknown) {
-      setError(reason instanceof Error ? reason.message : "ارسال کد انجام نشد.");
+      accountDebug("verification.request_failed");
+      setError(accountErrorMessage(reason, "ارسال کد انجام نشد."));
     } finally {
       setBusy(false);
     }
@@ -365,7 +382,7 @@ export default function AccountScreen({ initialMode = "login" }: { initialMode?:
               submitBehavior="submit"
               onSubmitEditing={() => {
                 if (mode === "signup") confirmationInput.current?.focus();
-                else if (!credentials.isSubmitting) void credentials.submitForm();
+                else submitCredentials();
               }}
               onChangeText={credentials.handleChange("password")}
               onBlur={credentials.handleBlur("password")}
@@ -394,9 +411,7 @@ export default function AccountScreen({ initialMode = "login" }: { initialMode?:
                 autoComplete="new-password"
                 returnKeyType="go"
                 submitBehavior="submit"
-                onSubmitEditing={() => {
-                  if (!credentials.isSubmitting) void credentials.submitForm();
-                }}
+                onSubmitEditing={submitCredentials}
                 onChangeText={credentials.handleChange("confirmPassword")}
                 onBlur={credentials.handleBlur("confirmPassword")}
                 error={credentials.touched.confirmPassword ? credentials.errors.confirmPassword : undefined}
@@ -409,7 +424,7 @@ export default function AccountScreen({ initialMode = "login" }: { initialMode?:
             </View>
           )}
           {feedback}
-          <Button size="lg" loading={credentials.isSubmitting} onPress={() => void credentials.submitForm()}>
+          <Button size="lg" loading={credentials.isSubmitting} onPress={submitCredentials}>
             {mode === "login" ? "ورود به حساب" : "ساخت حساب"}
           </Button>
           <Pressable

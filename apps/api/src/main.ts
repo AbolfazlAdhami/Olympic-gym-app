@@ -19,11 +19,15 @@ async function bootstrap(): Promise<void> {
   app.useGlobalFilters(new ApiExceptionFilter(app.get(HttpAdapterHost)));
   app.useGlobalPipes(createApiValidationPipe());
   if (process.env.NODE_ENV !== "production") {
-    const config = new DocumentBuilder().setTitle("Olympic API").setDescription("Exercise catalog and account API. Responses use { success, data, metadata }; errors use { success, error, metadata }.")
-      .setVersion("1.0").addBearerAuth().build();
+    const config = new DocumentBuilder()
+      .setTitle("Olympic API")
+      .setDescription("Exercise catalog and account API. Responses use { success, data, metadata }; errors use { success, error, metadata }.")
+      .setVersion("1.0")
+      .addBearerAuth()
+      .build();
     SwaggerModule.setup("api/docs", app, () => SwaggerModule.createDocument(app, config), { jsonDocumentUrl: "api/docs-json" });
   }
-  const port = Number(process.env.PORT ?? "3000");
+  const port = Number(process.env.PORT ?? "3001");
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Invalid PORT");
   await app.listen(port, "0.0.0.0");
 }

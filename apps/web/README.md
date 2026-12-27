@@ -9,11 +9,11 @@ npm install
 npm run dev:web
 ```
 
-Open [the landing page](http://localhost:3001) or [staff sign-in](http://localhost:3001/admin/login). The landing page runs independently of NestJS. The staff dashboard requires the API.
+Open [the landing page](http://localhost:3000) or [staff sign-in](http://localhost:3000/admin/login). The landing page runs independently of NestJS. The staff dashboard requires the API.
 
-To connect the dashboard, complete the [API setup and staff invitation steps](../api/README.md), then start the API with `npm run dev:api`. The web server defaults to `http://127.0.0.1:3000/api/v1`. Copy `.env.example` to `.env.local` inside this workspace and adjust `OLYMPIC_API_BASE_URL` for a different API address.
+To connect the dashboard, complete the [API setup and staff invitation steps](../api/README.md), then start the API with `npm run dev:api`. The web server defaults to `http://127.0.0.1:3001/api/v1`. Copy `.env.example` to `.env.local` inside this workspace and adjust `OLYMPIC_API_BASE_URL` for a different API address.
 
-Redeem an invitation at [staff signup](http://localhost:3001/admin/signup), then sign in with the invited phone number and password. Admins land at `/admin`. Coaches land at `/admin/coach`, where they can find published exercises, build multi-day programs, and search and open their own saved programs. Admins can also view all staff programs.
+Redeem an invitation at [staff signup](http://localhost:3000/admin/signup), then sign in with the invited phone number and password. Admins land at `/admin`. Coaches land at `/admin/coach`, where they can find published exercises, build multi-day programs, and search and open their own saved programs. Admins can also view all staff programs.
 
 ## Theme and base styles
 

@@ -39,6 +39,14 @@
 ## Environment variables
 Create `.env.example` with names and safe placeholders. Validate required variables at startup. Do not include real secrets. Keep local `.env` ignored.
 
+## Mobile account diagnostics
+
+When testing signup or login, look for `[Olympic auth]` in the Expo development console. If `form.submitted` appears without `form.validated`, check the form validation messages. API logs show the request stage and HTTP status. For API rejection responses, the log can also show a request ID and known validation field names. Check `session.saved` and the verification events to distinguish account creation from the next step. These logs are development-only and exclude credentials, phone numbers, request and response bodies, and tokens.
+
+The web app runs on `http://localhost:3000` and calls the API at `http://127.0.0.1:3001/api/v1` from the web server. For a physical phone running Expo on the same local network, set `EXPO_PUBLIC_API_BASE_URL` to `http://<computer-LAN-IP>:3001` without `/api/v1` and restart Expo after an environment change.
+
+If `request.failed` reports `stage: network` and no HTTP status appears, start the API with `npm run dev:api` and verify `curl -fsS http://127.0.0.1:3001/api/v1/health` on the host. Then open the same path via the computer's LAN IP in the phone browser. The Android Emulator can also use `http://10.0.2.2:3001/api/v1/health`.
+
 ## Dataset changes
 - Validate dataset against schema.
 - Produce diff and report.

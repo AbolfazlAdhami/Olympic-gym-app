@@ -1,5 +1,7 @@
 import * as SecureStore from "expo-secure-store";
 import { apiBaseUrl } from "../../lib/apiBase";
+import { accountDebug, accountResponseDiagnostics } from "./account.debug";
+import { AccountNetworkError } from "./account-errors";
 
 const ACCESS_KEY = "olympic.accessToken";
 const REFRESH_KEY = "olympic.refreshToken";
@@ -26,15 +28,40 @@ class ApiError extends Error {
 }
 
 async function request<T>(path: string, method: string, body?: unknown, accessToken?: string): Promise<T> {
-  const response = await fetch(`${apiBaseUrl()}/api/v1${path}`, {
-    method,
-    headers: { ...(body === undefined ? {} : { "Content-Type": "application/json" }), ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
-  if (response.status === 204) return undefined as T;
-  const envelope: unknown = await response.json();
-  if (!response.ok) throw new ApiError(response.status, response.status === 401 ? "نشست منقضی شده یا اطلاعات ورود درست نیست." : "ارتباط با حساب انجام نشد. دوباره تلاش کنید.");
+  const trace = path.startsWith("/auth/") || path === "/users/me";
+  let stage = "api_config";
+  let response: Response;
+  let envelope: unknown;
+
+  try {
+    const base = apiBaseUrl();
+    const target = /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/.test(base) ? "loopback"
+      : /^https?:\/\/10\.0\.2\.2(?::\d+)?$/.test(base) ? "android_emulator" : "configured_host";
+    if (trace) accountDebug("request.started", { path, method, target });
+    stage = "network";
+    response = await fetch(`${base}/api/v1${path}`, {
+      method,
+      headers: { ...(body === undefined ? {} : { "Content-Type": "application/json" }), ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+    if (trace) accountDebug("request.response", { path, status: response.status });
+    if (response.status === 204) return undefined as T;
+    stage = "response_json";
+    envelope = await response.json();
+  } catch (error) {
+    if (trace) accountDebug("request.failed", { path, stage });
+    if (trace && stage === "network") throw new AccountNetworkError();
+    throw error;
+  }
+
+  if (!response.ok) {
+    if (trace && typeof __DEV__ !== "undefined" && __DEV__) {
+      accountDebug("request.rejected", { path, status: response.status, ...accountResponseDiagnostics(envelope) });
+    }
+    throw new ApiError(response.status, response.status === 401 ? "نشست منقضی شده یا اطلاعات ورود درست نیست." : "ارتباط با حساب انجام نشد. دوباره تلاش کنید.");
+  }
   if (typeof envelope !== "object" || envelope === null || !("success" in envelope) || envelope.success !== true || !("data" in envelope)) {
+    if (trace) accountDebug("request.failed", { path, stage: "response_envelope" });
     throw new Error("پاسخ سرور نامعتبر است.");
   }
   return envelope.data as T;
@@ -52,7 +79,14 @@ async function clearTokens(): Promise<void> {
 
 export async function authenticate(mode: "signup" | "login", phone: string, password: string): Promise<AccountUser> {
   const result = await request<AuthResult>(`/auth/${mode}`, "POST", { phone, password });
-  await saveTokens(result);
+  accountDebug("session.save_started", { mode });
+  try {
+    await saveTokens(result);
+  } catch (error) {
+    accountDebug("session.save_failed", { mode });
+    throw error;
+  }
+  accountDebug("session.saved", { mode });
   return result.user;
 }
 
