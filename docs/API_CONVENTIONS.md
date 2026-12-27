@@ -56,6 +56,12 @@
 - `/admin/exercises/enrichment`
 - `/admin/dataset-releases`
 
+### Staff access and programs
+
+- `POST /staff/signup` redeems an invitation for a new staff account. The invitation supplies the role. `POST /staff/login` accepts phone and password and returns a staff role and session tokens.
+- `GET /staff/me` checks current membership. `GET /staff/programs?q=…` searches saved program titles and returns up to 50 results newest first. `GET /staff/programs/:id` opens a saved program. Admins can read all staff programs. Coaches can read their own.
+- `POST /staff/programs` saves a manually authored program owned by the authenticated staff account. Each row supplies a published exercise ID, day, sets and reps. Staff program storage is separate from member plans and subscriptions.
+
 ## Workout sync
 - Include client-generated operation IDs.
 - Use idempotency keys for retryable mutations.

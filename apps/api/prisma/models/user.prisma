@@ -7,6 +7,8 @@ model User {
   updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
   sessions        AuthSession[]
   profile         UserProfile?
+  staff           StaffMembership?
+  staffPrograms   StaffProgram[]
 
   @@map("users")
 }

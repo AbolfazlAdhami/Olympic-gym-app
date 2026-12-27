@@ -13,6 +13,8 @@
 - Store mobile tokens in OS-backed secure storage.
 - Enforce authorization server-side.
 - Admin routes require separate roles/permissions and audit logging.
+- Staff invitations expire after 24 hours, are stored as hashes, and bind a new account's phone and role. Redemption and account creation run in one transaction. Issue codes from the API operator CLI and share them privately. The public member signup flow grants no staff role.
+- The web app stores staff tokens in HTTP-only cookies and uses secure cookies in production. Staff API requests verify current membership. Program reads are scoped to the creator for coaches. Staff audit logging remains open.
 - Phone verification and recovery must be rate-limited and resistant to code replay and account enumeration; never treat an unverified number as owned by the account.
 
 ## Subscriptions and free allowance

@@ -50,3 +50,15 @@ Signup and login return `user`, `accessToken`, `refreshToken`, and `expiresIn` w
 Auth and profile request bodies use Nest DTOs and a global ValidationPipe. Unknown fields, malformed values and numeric strings in place of profile numbers return a 400 `VALIDATION_ERROR`; its `details` contains field names only, never submitted values. The phone number is normalized at the service boundary after DTO validation, including Persian and Arabic digits.
 
 The mobile app now fetches paginated catalog data and exercise details from the API. The API's `CATALOG_RELEASE` and `EXERCISE_MEDIA_BASE_URL` must refer to the same published media release. Verify API and public media access on a real device before using the GitHub host in a Myket build.
+
+## Staff accounts and coach programs
+
+For an existing database provisioned from the previous Prisma schema, review the additive SQL in `prisma/upgrades/20261227-staff-programs.sql`, back up the target database, and run it once before deploying the new API. For a fresh disposable local database, the normal `prisma db push` applies the current schema directly.
+
+```sh
+npm run generate -w @gym-app/api
+npm exec -w @gym-app/api -- prisma db execute --file prisma/upgrades/20261227-staff-programs.sql
+npm run staff:invite -w @gym-app/api -- coach <phone>
+```
+
+Use `admin` in place of `coach` for an admin invitation. Choose a phone number without an existing account. The command prints a single-use code for private delivery to the intended recipient. It expires in 24 hours. Staff redeem it at `/admin/signup` and sign in at `/admin/login`. Reverting the application can leave the additive tables in place to preserve staff accounts and programs.

@@ -5,7 +5,7 @@ Use a modular monolith for the initial backend. Separate modules by domain and u
 
 ## Main apps
 - `mobile`: React Native application (TypeScript).
-- `web`: Next.js application for the public landing page and admin dashboard. The development dashboard reads the public catalog API. Production admin access will require server-side roles before managing, reviewing, or publishing catalog content.
+- `web`: Next.js application for the public landing page and staff dashboard. Staff access is invite-only. Admins can view the catalog dashboard and all staff programs. Coaches can search the published catalog and create, search, and view their own programs. Catalog review and publication remain separate work.
 - `api`: **NestJS + TypeScript** modular monolith; API, auth, domain orchestration, persistence, and AI tool orchestration. Use the default Express adapter initially; avoid a separate raw Express app.
 - `ai-worker` (optional initially): Python worker for batch enrichment, evaluation, ingestion, or tasks where Python libraries are useful.
 

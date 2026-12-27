@@ -99,9 +99,11 @@ This is the short entry checklist for M1, not a separate feature milestone that 
 - [x] Add the Next.js landing page and a local read-only dashboard that previews published catalog data.
 - [ ] Fix and verify the web app setup.
   - [x] Add the web workspace dependencies to the root lockfile and confirm that Next.js 16.5.3 and Tailwind CSS 4.3.5 are installed.
-  - [ ] Verify a clean install from the root lockfile. The isolated `npm ci -w @gym-app/web` on 2026-12-27 could not download uncached packages because the npm registry did not resolve.
+  - [ ] Verify a clean install from the root lockfile. The isolated root `npm ci` on 2026-12-27 could not download uncached packages because the npm registry did not resolve.
   - [x] Check the landing page and development admin preview in Chrome. Verify generated Tailwind styles, local Vazirmatn weights 400 and 700, and Persian RTL in light and dark mode using the built landing page. The admin preview rendered its catalog-unavailable state.
   - [x] Run the web workspace lint, typecheck, tests, and production build. All passed on 2026-12-27 with Webpack and Tailwind's PostCSS plugin.
+- [x] Add shadcn/ui-based staff sign-in and invitation signup, server-enforced admin and coach roles, and coach search and creation of saved programs using published catalog exercises.
+- [ ] Apply the staff schema upgrade to a test PostgreSQL database and verify invitation redemption, role routing, and saved-program access through the browser.
 - [ ] Add explainable progression/deload suggestions using workout and recovery history, with user approval and program versioning.
 - [ ] Build protected admin review, catalog enrichment and immutable dataset publication with audit trail and rollback.
 - [ ] Keep AI-enriched exercise and safety content in draft until human review.

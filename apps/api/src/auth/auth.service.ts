@@ -14,7 +14,10 @@ const tokenIsValid = (value: unknown): value is string => typeof value === "stri
 
 @Injectable()
 export class AuthService {
-  constructor(private readonly users: UsersRepository, private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly users: UsersRepository,
+    private readonly prisma: PrismaService,
+  ) {}
 
   async signup(phoneInput: unknown, passwordInput: unknown) {
     const phone = normalizePhone(phoneInput);
@@ -24,8 +27,10 @@ export class AuthService {
     const refreshToken = token();
     try {
       const user = await this.users.create(phone, passwordHash, {
-        accessHash: digest(accessToken), refreshHash: digest(refreshToken),
-        accessExpiresAt: new Date(Date.now() + ACCESS_MS), refreshExpiresAt: new Date(Date.now() + REFRESH_MS),
+        accessHash: digest(accessToken),
+        refreshHash: digest(refreshToken),
+        accessExpiresAt: new Date(Date.now() + ACCESS_MS),
+        refreshExpiresAt: new Date(Date.now() + REFRESH_MS),
       });
       return { user: toPublicUser(user), accessToken, refreshToken, expiresIn: ACCESS_MS / 1000 };
     } catch (error: unknown) {
@@ -37,22 +42,32 @@ export class AuthService {
   }
 
   async login(phoneInput: unknown, passwordInput: unknown) {
+    const user = await this.authenticate(phoneInput, passwordInput);
+    return { user, ...(await this.issue(user.id)) };
+  }
+
+  async authenticate(phoneInput: unknown, passwordInput: unknown) {
     const phone = normalizePhone(phoneInput);
     const password = validatePassword(passwordInput);
     const user = await this.users.findByPhone(phone);
     // Hash even for an unknown account to reduce account-existence timing differences.
     const valid = await verifyPassword(password, user?.passwordHash ?? DUMMY_HASH);
     if (!user || !valid) throw new UnauthorizedException("Invalid credentials");
-    return { user: toPublicUser(user), ...(await this.issue(user.id)) };
+    return toPublicUser(user);
   }
 
   async issue(userId: string) {
     const accessToken = token();
     const refreshToken = token();
-    await this.prisma.authSession.create({ data: {
-      userId, accessHash: digest(accessToken), refreshHash: digest(refreshToken),
-      accessExpiresAt: new Date(Date.now() + ACCESS_MS), refreshExpiresAt: new Date(Date.now() + REFRESH_MS),
-    } });
+    await this.prisma.authSession.create({
+      data: {
+        userId,
+        accessHash: digest(accessToken),
+        refreshHash: digest(refreshToken),
+        accessExpiresAt: new Date(Date.now() + ACCESS_MS),
+        refreshExpiresAt: new Date(Date.now() + REFRESH_MS),
+      },
+    });
     return { accessToken, refreshToken, expiresIn: ACCESS_MS / 1000 };
   }
 
@@ -62,8 +77,7 @@ export class AuthService {
     const refreshToken = token();
     const updated = await this.prisma.authSession.updateMany({
       where: { refreshHash: digest(value), revokedAt: null, refreshExpiresAt: { gt: new Date() } },
-      data: { accessHash: digest(accessToken), refreshHash: digest(refreshToken),
-        accessExpiresAt: new Date(Date.now() + ACCESS_MS), refreshExpiresAt: new Date(Date.now() + REFRESH_MS) },
+      data: { accessHash: digest(accessToken), refreshHash: digest(refreshToken), accessExpiresAt: new Date(Date.now() + ACCESS_MS), refreshExpiresAt: new Date(Date.now() + REFRESH_MS) },
     });
     if (updated.count !== 1) throw new UnauthorizedException();
     return { accessToken, refreshToken, expiresIn: ACCESS_MS / 1000 };
@@ -71,9 +85,14 @@ export class AuthService {
 
   async userForAccess(value: unknown) {
     if (!tokenIsValid(value)) throw new UnauthorizedException();
-    const session = await this.prisma.authSession.findFirst({ where: {
-      accessHash: digest(value), revokedAt: null, accessExpiresAt: { gt: new Date() }, refreshExpiresAt: { gt: new Date() },
-    } });
+    const session = await this.prisma.authSession.findFirst({
+      where: {
+        accessHash: digest(value),
+        revokedAt: null,
+        accessExpiresAt: { gt: new Date() },
+        refreshExpiresAt: { gt: new Date() },
+      },
+    });
     if (!session) throw new UnauthorizedException();
     const user = await this.users.findById(session.userId);
     if (!user) throw new UnauthorizedException();

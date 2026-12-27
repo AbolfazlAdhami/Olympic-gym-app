@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { requireStaff } from "@/lib/staff";
+import { staffLogout } from "./actions";
+import { Button } from "@/components/ui/button";
 import { pageSize, readCatalog, readCatalogFilters } from "../../lib/catalog";
 
 export const metadata: Metadata = {
@@ -18,7 +20,7 @@ export default async function AdminPage({
 }: {
   searchParams: Promise<{ q?: string | string[]; page?: string | string[] }>;
 }) {
-  if (process.env.NODE_ENV !== "development") notFound();
+  await requireStaff(true);
 
   const { search, page } = readCatalogFilters(await searchParams);
   const [release, exercises] = await readCatalog(search, page);
@@ -37,7 +39,9 @@ export default async function AdminPage({
         <nav aria-label="ناوبری مدیریت">
           <a href="#overview">نمای کلی</a>
           <a href="#catalog">فهرست حرکات</a>
+          <Link href="/admin/coach">برنامه‌های تمرینی</Link>
           <Link href="/">صفحهٔ اصلی</Link>
+          <form action={staffLogout}><Button type="submit" variant="outline">خروج</Button></form>
         </nav>
       </aside>
 
@@ -45,7 +49,7 @@ export default async function AdminPage({
         <header className="dashboard-header" id="overview">
           <div>
             <h1>داشبورد مدیریت</h1>
-            <p>پیش‌نمایش توسعه · فقط خواندنی</p>
+            <p>فهرست حرکات منتشرشده</p>
           </div>
         </header>
 

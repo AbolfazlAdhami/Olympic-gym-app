@@ -1,0 +1,35 @@
+enum StaffRole {
+  admin
+  coach
+}
+
+model StaffMembership {
+  userId String   @id @map("user_id") @db.Uuid
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   StaffRole
+
+  @@map("staff_memberships")
+}
+
+model StaffInvite {
+  codeHash   String    @id @map("code_hash") @db.Char(64)
+  phoneE164  String    @map("phone_e164") @db.VarChar(16)
+  role       StaffRole
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(6)
+  consumedAt DateTime? @map("consumed_at") @db.Timestamptz(6)
+
+  @@map("staff_invites")
+}
+
+model StaffProgram {
+  id              String   @id @default(uuid()) @db.Uuid
+  coachId         String   @map("coach_id") @db.Uuid
+  coach           User     @relation(fields: [coachId], references: [id], onDelete: Cascade)
+  title           String   @db.VarChar(100)
+  catalogRelease  String   @map("catalog_release") @db.Char(40)
+  exercises       Json
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([coachId, createdAt])
+  @@map("staff_programs")
+}

@@ -15,6 +15,11 @@
   --color-primary-pressed: var(--olympic-primary-pressed);
   --color-primary-muted: var(--olympic-primary-muted);
   --color-on-primary: var(--olympic-on-primary);
+  --color-card: var(--olympic-surface);
+  --color-card-foreground: var(--olympic-text);
+  --color-input: var(--olympic-text-subtle);
+  --color-muted-foreground: var(--olympic-text-muted);
+  --color-primary-foreground: var(--olympic-on-primary);
 }
 
 @theme {

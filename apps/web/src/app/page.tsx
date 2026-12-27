@@ -73,7 +73,7 @@ export default function LandingPage() {
 
       <footer className="site-footer frame">
         <span>المپیک</span>
-        {process.env.NODE_ENV === "development" && <Link href="/admin">پیش‌نمایش مدیریت</Link>}
+        <Link href="/admin/login">ورود کارکنان</Link>
       </footer>
     </div>
   );
