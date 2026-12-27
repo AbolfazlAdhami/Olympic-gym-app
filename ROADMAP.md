@@ -25,6 +25,8 @@ This is the short entry checklist for M1, not a separate feature milestone that 
 - [x] Implement phone-number and password signup/sign-in, including normalization of Persian and Arabic digits and support for Iranian local numbers.
 - [x] Implement development-only terminal verification, refresh-token rotation and revocation, sign-out, and account-scoped profile access. Add per-process request limits for auth.
 - [x] Add Persian onboarding, mobile signup/sign-in and phone code entry, and secure token storage.
+- [x] Verify that the mobile signup and sign-in forms remain usable with the keyboard open in Expo. Confirmed by the project owner.
+- [ ] Verify keyboard scrolling and focus transitions on both the Android emulator and iOS.
 - [x] Add versioned API routes, request DTO validation, development Swagger docs, and automated coverage for session rotation/revocation, terminal-code expiry and reuse, profile ownership and validation errors.
 - [ ] Decide launch countries and SMS provider. Implement production phone verification, account recovery and production abuse controls, then verify the complete flow on Android.
 - [ ] Reconcile the mobile access guard with the planned guest catalog. The catalog API is public, and the current mobile exercise screens require a verified account.

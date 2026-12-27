@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type PropsWithChildren } from "react";
 import { useFormik, type FormikErrors } from "formik";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type TextInput, type ViewStyle } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter } from "expo-router";
@@ -16,12 +16,35 @@ import { useThemedStyles, type AppTheme } from "../styles/useThemedStyles";
 
 type Credentials = { phone: string; password: string; confirmPassword: string };
 
+function AccountScrollView({
+  children,
+  pageStyle,
+  contentStyle,
+}: PropsWithChildren<{
+  pageStyle: StyleProp<ViewStyle>;
+  contentStyle: StyleProp<ViewStyle>;
+}>) {
+  return (
+    <SafeAreaView style={pageStyle} edges={["top", "bottom"]}>
+      <KeyboardAvoidingView behavior={Platform.OS === "android" ? "height" : undefined} style={viewportStyle}>
+        <ScrollView style={viewportStyle} contentContainerStyle={contentStyle} automaticallyAdjustKeyboardInsets={Platform.OS === "ios"} keyboardShouldPersistTaps="handled">
+          {children}
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const viewportStyle = { flex: 1 } as const;
+
 export default function AccountScreen({ initialMode = "login" }: { initialMode?: "signup" | "login" }) {
   const [theme, styles] = useThemedStyles(createStyles);
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { user, status } = useAppSelector((state) => state.account);
   const mode = initialMode;
+  const passwordInput = useRef<TextInput>(null);
+  const confirmationInput = useRef<TextInput>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -65,6 +88,7 @@ export default function AccountScreen({ initialMode = "login" }: { initialMode?:
       return errors;
     },
     async onSubmit({ phone, password }, { resetForm }) {
+      Keyboard.dismiss();
       setError("");
       try {
         const account = await dispatch(logIn({ mode, phone: phone.trim(), password })).unwrap();
@@ -147,255 +171,263 @@ export default function AccountScreen({ initialMode = "login" }: { initialMode?:
   ) : null;
 
   return (
-    <SafeAreaView style={styles.page} edges={["top", "bottom"]}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={styles.topBar}>
-          <Pressable accessibilityRole="button" accessibilityLabel="بازگشت" onPress={() => (router.canGoBack() ? router.back() : router.replace(user?.phoneVerifiedAt ? "/(tabs)" : "/login"))} style={styles.back}>
-            <Ionicons name="arrow-forward" size={20} color={theme.colors.text} />
+    <AccountScrollView pageStyle={styles.page} contentStyle={styles.content}>
+      <View style={styles.topBar}>
+        <Pressable accessibilityRole="button" accessibilityLabel="بازگشت" onPress={() => (router.canGoBack() ? router.back() : router.replace(user?.phoneVerifiedAt ? "/(tabs)" : "/login"))} style={styles.back}>
+          <Ionicons name="arrow-forward" size={20} color={theme.colors.text} />
+        </Pressable>
+        <Text style={styles.brand}>
+          OLYMPIC<Text style={styles.brandDot}>.</Text>
+        </Text>
+      </View>
+      <View style={styles.heading}>
+        <View pointerEvents="none" style={styles.heroRail} />
+        <View pointerEvents="none" style={[styles.heroRail, styles.heroRailInner]} />
+        <View style={styles.heroIcon}>
+          <Ionicons name={user ? (user.phoneVerifiedAt ? "fitness-outline" : "shield-checkmark-outline") : "barbell-outline"} size={30} color={theme.colors.onPrimary} />
+        </View>
+        <Text style={styles.title}>{user ? (user.phoneVerifiedAt ? "پروفایل تمرینت" : "تأیید شمارهٔ همراه") : mode === "login" ? "خوش برگشتی!" : "حساب المپیک بساز"}</Text>
+        {!user && <Text style={styles.description}>{mode === "login" ? "وارد شو و تمرینت را ادامه بده." : "با شمارهٔ همراهت ثبت‌نام کن."}</Text>}
+      </View>
+      {busy || status === "loading" ? (
+        <ActivityIndicator color={theme.colors.primary} />
+      ) : user && !user.phoneVerifiedAt ? (
+        <View style={styles.panel}>
+          <Text style={styles.text}>کد ۶ رقمی شمارهٔ {user.phoneE164}</Text>
+          <Text style={styles.description}>کد تأیید آزمایشی در ترمینال API نمایش داده می‌شود و ۱۰ دقیقه اعتبار دارد.</Text>
+          <InputOTP accessibilityLabel="کد تأیید شش‌رقمی" onChangeText={verification.handleChange("code")} slotStyle={styles.codeSlot} value={verification.values.code} disabled={verification.isSubmitting} />
+          {feedback}
+          <Button loading={verification.isSubmitting} disabled={verification.values.code.length !== 6} onPress={() => void verification.submitForm()}>
+            تأیید شماره
+          </Button>
+          <Pressable accessibilityRole="button" disabled={verification.isSubmitting} onPress={() => void sendCode()}>
+            <Text style={styles.link}>دریافت کد جدید</Text>
           </Pressable>
-          <Text style={styles.brand}>
-            OLYMPIC<Text style={styles.brandDot}>.</Text>
+          <Button variant="outline" disabled={verification.isSubmitting} onPress={() => void logout()}>
+            خروج از حساب
+          </Button>
+        </View>
+      ) : user && !loadedProfile ? (
+        <ActivityIndicator accessibilityLabel="در حال دریافت پروفایل" color={theme.colors.primary} />
+      ) : user && loadedProfile?.failed ? (
+        <View style={styles.panel}>
+          <Text accessibilityRole="alert" style={styles.error}>
+            پروفایل بارگذاری نشد.
           </Text>
+          <Button
+            onPress={() => {
+              setProfileResult(undefined);
+              setProfileRetry((attempt) => attempt + 1);
+            }}
+          >
+            تلاش دوباره
+          </Button>
+          <Button variant="outline" onPress={() => void logout()}>
+            خروج از حساب
+          </Button>
         </View>
-        <View style={styles.heading}>
-          <View pointerEvents="none" style={styles.heroRail} />
-          <View pointerEvents="none" style={[styles.heroRail, styles.heroRailInner]} />
-          <View style={styles.heroIcon}>
-            <Ionicons name={user ? (user.phoneVerifiedAt ? "fitness-outline" : "shield-checkmark-outline") : "barbell-outline"} size={30} color={theme.colors.onPrimary} />
-          </View>
-          <Text style={styles.title}>{user ? (user.phoneVerifiedAt ? "پروفایل تمرینت" : "تأیید شمارهٔ همراه") : mode === "login" ? "خوش برگشتی!" : "حساب المپیک بساز"}</Text>
-          {!user && <Text style={styles.description}>{mode === "login" ? "وارد شو و تمرینت را ادامه بده." : "با شمارهٔ همراهت ثبت‌نام کن."}</Text>}
-        </View>
-        {busy || status === "loading" ? (
-          <ActivityIndicator color={theme.colors.primary} />
-        ) : user && !user.phoneVerifiedAt ? (
-          <View style={styles.panel}>
-            <Text style={styles.text}>کد ۶ رقمی شمارهٔ {user.phoneE164}</Text>
-            <Text style={styles.description}>کد تأیید آزمایشی در ترمینال API نمایش داده می‌شود و ۱۰ دقیقه اعتبار دارد.</Text>
-            <InputOTP accessibilityLabel="کد تأیید شش‌رقمی" onChangeText={verification.handleChange("code")} slotStyle={styles.codeSlot} value={verification.values.code} disabled={verification.isSubmitting} />
-            {feedback}
-            <Button loading={verification.isSubmitting} disabled={verification.values.code.length !== 6} onPress={() => void verification.submitForm()}>
-              تأیید شماره
-            </Button>
-            <Pressable accessibilityRole="button" disabled={verification.isSubmitting} onPress={() => void sendCode()}>
-              <Text style={styles.link}>دریافت کد جدید</Text>
-            </Pressable>
-            <Button variant="outline" disabled={verification.isSubmitting} onPress={() => void logout()}>
-              خروج از حساب
-            </Button>
-          </View>
-        ) : user && !loadedProfile ? (
-          <ActivityIndicator accessibilityLabel="در حال دریافت پروفایل" color={theme.colors.primary} />
-        ) : user && loadedProfile?.failed ? (
-          <View style={styles.panel}>
-            <Text accessibilityRole="alert" style={styles.error}>
-              پروفایل بارگذاری نشد.
-            </Text>
-            <Button
-              onPress={() => {
-                setProfileResult(undefined);
-                setProfileRetry((attempt) => attempt + 1);
-              }}
-            >
-              تلاش دوباره
-            </Button>
-            <Button variant="outline" onPress={() => void logout()}>
-              خروج از حساب
-            </Button>
-          </View>
-        ) : user ? (
-          <View style={styles.panel}>
-            <Text style={styles.text}>شمارهٔ تأییدشده: {user.phoneE164}</Text>
-            <Text style={styles.description}>{profile ? "اطلاعات ثبت‌شده؛ می‌توانی ویرایش کنی." : "اطلاعات اولیه‌ات را کامل کن."}</Text>
-            <Text style={styles.fieldLabel}>نام</Text>
-            <Input
-              accessibilityLabel="نام"
-              onChangeText={profileForm.handleChange("name")}
-              onBlur={profileForm.handleBlur("name")}
-              error={profileForm.touched.name ? profileForm.errors.name : undefined}
-              disabled={profileForm.isSubmitting}
-              placeholder="اسم"
-              inputStyle={styles.inputText}
-              variant="outline"
-              value={profileForm.values.name}
-            />
-            <View style={styles.metrics}>
-              <View style={styles.metric}>
-                <Text style={styles.fieldLabel}>قد (سانتی‌متر)</Text>
-                <Input
-                  accessibilityLabel="قد به سانتی‌متر"
-                  keyboardType="number-pad"
-                  onChangeText={profileForm.handleChange("heightCm")}
-                  onBlur={profileForm.handleBlur("heightCm")}
-                  error={profileForm.touched.heightCm ? profileForm.errors.heightCm : undefined}
-                  disabled={profileForm.isSubmitting}
-                  placeholder="۱۷۵"
-                  inputStyle={styles.inputText}
-                  variant="outline"
-                  value={profileForm.values.heightCm}
-                />
-              </View>
-              <View style={styles.metric}>
-                <Text style={styles.fieldLabel}>سن</Text>
-                <Input
-                  accessibilityLabel="سن"
-                  keyboardType="number-pad"
-                  onChangeText={profileForm.handleChange("age")}
-                  onBlur={profileForm.handleBlur("age")}
-                  error={profileForm.touched.age ? profileForm.errors.age : undefined}
-                  disabled={profileForm.isSubmitting}
-                  placeholder="۲۵"
-                  inputStyle={styles.inputText}
-                  variant="outline"
-                  value={profileForm.values.age}
-                />
-              </View>
-            </View>
-            <Text style={styles.text}>سابقهٔ تمرین</Text>
-            <View style={styles.choices}>
-              {(
-                [
-                  ["beginner", "تازه‌کار"],
-                  ["intermediate", "متوسط"],
-                  ["advanced", "پیشرفته"],
-                ] as const
-              ).map(([value, label]) => (
-                <Pressable
-                  key={value}
-                  style={[styles.choice, experience === value && styles.choiceSelected]}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: experience === value }}
-                  disabled={profileForm.isSubmitting}
-                  onPress={() => void profileForm.setFieldValue("experience", value)}
-                >
-                  <Text style={[styles.choiceText, experience === value && styles.choiceTextSelected]}>
-                    {experience === value ? "✓ " : ""}
-                    {label}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-            <Text style={styles.text}>هدف تمرین</Text>
-            <View style={styles.choices}>
-              {(
-                [
-                  ["muscle_gain", "عضله‌سازی"],
-                  ["fat_loss", "کاهش چربی"],
-                  ["strength", "افزایش قدرت"],
-                  ["general_fitness", "تناسب اندام"],
-                ] as const
-              ).map(([value, label]) => (
-                <Pressable
-                  key={value}
-                  style={[styles.choice, goal === value && styles.choiceSelected]}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: goal === value }}
-                  disabled={profileForm.isSubmitting}
-                  onPress={() => void profileForm.setFieldValue("goal", value)}
-                >
-                  <Text style={[styles.choiceText, goal === value && styles.choiceTextSelected]}>
-                    {goal === value ? "✓ " : ""}
-                    {label}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-            {feedback}
-            <Button loading={profileForm.isSubmitting} onPress={() => void profileForm.submitForm()}>
-              ذخیرهٔ اطلاعات
-            </Button>
-            <Pressable accessibilityRole="button" disabled={profileForm.isSubmitting} onPress={() => void logout()}>
-              <Text style={styles.link}>خروج از حساب</Text>
-            </Pressable>
-          </View>
-        ) : (
-          <View style={styles.panel}>
-            <View style={styles.field}>
-              <Text style={styles.fieldLabel}>شمارهٔ همراه</Text>
+      ) : user ? (
+        <View style={styles.panel}>
+          <Text style={styles.text}>شمارهٔ تأییدشده: {user.phoneE164}</Text>
+          <Text style={styles.description}>{profile ? "اطلاعات ثبت‌شده؛ می‌توانی ویرایش کنی." : "اطلاعات اولیه‌ات را کامل کن."}</Text>
+          <Text style={styles.fieldLabel}>نام</Text>
+          <Input
+            accessibilityLabel="نام"
+            onChangeText={profileForm.handleChange("name")}
+            onBlur={profileForm.handleBlur("name")}
+            error={profileForm.touched.name ? profileForm.errors.name : undefined}
+            disabled={profileForm.isSubmitting}
+            placeholder="اسم"
+            inputStyle={styles.inputText}
+            variant="outline"
+            value={profileForm.values.name}
+          />
+          <View style={styles.metrics}>
+            <View style={styles.metric}>
+              <Text style={styles.fieldLabel}>قد (سانتی‌متر)</Text>
               <Input
-                icon={Smartphone}
-                accessibilityLabel="شمارهٔ موبایل"
-                disabled={credentials.isSubmitting}
-                autoComplete="tel"
-                keyboardType="phone-pad"
-                onChangeText={credentials.handleChange("phone")}
-                onBlur={credentials.handleBlur("phone")}
-                error={credentials.touched.phone ? credentials.errors.phone : undefined}
-                placeholder="۰۹۱۲۳۴۵۶۷۸۹"
+                accessibilityLabel="قد به سانتی‌متر"
+                keyboardType="number-pad"
+                onChangeText={profileForm.handleChange("heightCm")}
+                onBlur={profileForm.handleBlur("heightCm")}
+                error={profileForm.touched.heightCm ? profileForm.errors.heightCm : undefined}
+                disabled={profileForm.isSubmitting}
+                placeholder="۱۷۵"
                 inputStyle={styles.inputText}
                 variant="outline"
-                value={credentials.values.phone}
+                value={profileForm.values.heightCm}
               />
             </View>
-            <View style={styles.field}>
-              <Text style={styles.fieldLabel}>رمز عبور</Text>
+            <View style={styles.metric}>
+              <Text style={styles.fieldLabel}>سن</Text>
               <Input
+                accessibilityLabel="سن"
+                keyboardType="number-pad"
+                onChangeText={profileForm.handleChange("age")}
+                onBlur={profileForm.handleBlur("age")}
+                error={profileForm.touched.age ? profileForm.errors.age : undefined}
+                disabled={profileForm.isSubmitting}
+                placeholder="۲۵"
+                inputStyle={styles.inputText}
+                variant="outline"
+                value={profileForm.values.age}
+              />
+            </View>
+          </View>
+          <Text style={styles.text}>سابقهٔ تمرین</Text>
+          <View style={styles.choices}>
+            {(
+              [
+                ["beginner", "تازه‌کار"],
+                ["intermediate", "متوسط"],
+                ["advanced", "پیشرفته"],
+              ] as const
+            ).map(([value, label]) => (
+              <Pressable
+                key={value}
+                style={[styles.choice, experience === value && styles.choiceSelected]}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: experience === value }}
+                disabled={profileForm.isSubmitting}
+                onPress={() => void profileForm.setFieldValue("experience", value)}
+              >
+                <Text style={[styles.choiceText, experience === value && styles.choiceTextSelected]}>
+                  {experience === value ? "✓ " : ""}
+                  {label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+          <Text style={styles.text}>هدف تمرین</Text>
+          <View style={styles.choices}>
+            {(
+              [
+                ["muscle_gain", "عضله‌سازی"],
+                ["fat_loss", "کاهش چربی"],
+                ["strength", "افزایش قدرت"],
+                ["general_fitness", "تناسب اندام"],
+              ] as const
+            ).map(([value, label]) => (
+              <Pressable
+                key={value}
+                style={[styles.choice, goal === value && styles.choiceSelected]}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: goal === value }}
+                disabled={profileForm.isSubmitting}
+                onPress={() => void profileForm.setFieldValue("goal", value)}
+              >
+                <Text style={[styles.choiceText, goal === value && styles.choiceTextSelected]}>
+                  {goal === value ? "✓ " : ""}
+                  {label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+          {feedback}
+          <Button loading={profileForm.isSubmitting} onPress={() => void profileForm.submitForm()}>
+            ذخیرهٔ اطلاعات
+          </Button>
+          <Pressable accessibilityRole="button" disabled={profileForm.isSubmitting} onPress={() => void logout()}>
+            <Text style={styles.link}>خروج از حساب</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <View style={styles.panel}>
+          <View style={styles.field}>
+            <Text style={styles.fieldLabel}>شمارهٔ همراه</Text>
+            <Input
+              icon={Smartphone}
+              accessibilityLabel="شمارهٔ موبایل"
+              disabled={credentials.isSubmitting}
+              autoComplete="tel"
+              keyboardType="phone-pad"
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => passwordInput.current?.focus()}
+              onChangeText={credentials.handleChange("phone")}
+              onBlur={credentials.handleBlur("phone")}
+              error={credentials.touched.phone ? credentials.errors.phone : undefined}
+              placeholder="۰۹۱۲۳۴۵۶۷۸۹"
+              inputStyle={styles.inputText}
+              variant="outline"
+              value={credentials.values.phone}
+            />
+          </View>
+          <View style={styles.field}>
+            <Text style={styles.fieldLabel}>رمز عبور</Text>
+            <Input
+              ref={passwordInput}
+              icon={LockKeyhole}
+              accessibilityLabel="رمز عبور"
+              disabled={credentials.isSubmitting}
+              autoComplete={mode === "login" ? "current-password" : "new-password"}
+              returnKeyType={mode === "signup" ? "next" : "go"}
+              submitBehavior="submit"
+              onSubmitEditing={() => {
+                if (mode === "signup") confirmationInput.current?.focus();
+                else if (!credentials.isSubmitting) void credentials.submitForm();
+              }}
+              onChangeText={credentials.handleChange("password")}
+              onBlur={credentials.handleBlur("password")}
+              error={credentials.touched.password ? credentials.errors.password : undefined}
+              placeholder="رمز عبورت را وارد کن"
+              inputStyle={styles.inputText}
+              variant="outline"
+              secureTextEntry={!showPassword}
+              rightComponent={
+                <Pressable accessibilityRole="button" accessibilityLabel={showPassword ? "پنهان کردن رمز عبور" : "نمایش رمز عبور"} onPress={() => setShowPassword(!showPassword)} hitSlop={6} style={styles.passwordToggle}>
+                  <Ionicons name={showPassword ? "eye-off-outline" : "eye-outline"} size={21} color={theme.colors.textMuted} />
+                </Pressable>
+              }
+              value={credentials.values.password}
+            />
+            {mode === "signup" && <Text style={styles.hint}>حداقل ۱۲ نویسه</Text>}
+          </View>
+          {mode === "signup" && (
+            <View style={styles.field}>
+              <Text style={styles.fieldLabel}>تکرار رمز عبور</Text>
+              <Input
+                ref={confirmationInput}
                 icon={LockKeyhole}
-                accessibilityLabel="رمز عبور"
+                accessibilityLabel="تکرار رمز عبور"
                 disabled={credentials.isSubmitting}
-                autoComplete={mode === "login" ? "current-password" : "new-password"}
-                onChangeText={credentials.handleChange("password")}
-                onBlur={credentials.handleBlur("password")}
-                error={credentials.touched.password ? credentials.errors.password : undefined}
-                placeholder="رمز عبورت را وارد کن"
+                autoComplete="new-password"
+                returnKeyType="go"
+                submitBehavior="submit"
+                onSubmitEditing={() => {
+                  if (!credentials.isSubmitting) void credentials.submitForm();
+                }}
+                onChangeText={credentials.handleChange("confirmPassword")}
+                onBlur={credentials.handleBlur("confirmPassword")}
+                error={credentials.touched.confirmPassword ? credentials.errors.confirmPassword : undefined}
+                placeholder="تکرار رمز عبور"
                 inputStyle={styles.inputText}
                 variant="outline"
                 secureTextEntry={!showPassword}
-                rightComponent={
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={showPassword ? "پنهان کردن رمز عبور" : "نمایش رمز عبور"}
-                    onPress={() => setShowPassword(!showPassword)}
-                    hitSlop={6}
-                    style={styles.passwordToggle}
-                  >
-                    <Ionicons name={showPassword ? "eye-off-outline" : "eye-outline"} size={21} color={theme.colors.textMuted} />
-                  </Pressable>
-                }
-                value={credentials.values.password}
+                value={credentials.values.confirmPassword}
               />
-              {mode === "signup" && <Text style={styles.hint}>حداقل ۱۲ نویسه</Text>}
             </View>
-            {mode === "signup" && (
-              <View style={styles.field}>
-                <Text style={styles.fieldLabel}>تکرار رمز عبور</Text>
-                <Input
-                  icon={LockKeyhole}
-                  accessibilityLabel="تکرار رمز عبور"
-                  disabled={credentials.isSubmitting}
-                  autoComplete="new-password"
-                  onChangeText={credentials.handleChange("confirmPassword")}
-                  onBlur={credentials.handleBlur("confirmPassword")}
-                  error={credentials.touched.confirmPassword ? credentials.errors.confirmPassword : undefined}
-                  placeholder="تکرار رمز عبور"
-                  inputStyle={styles.inputText}
-                  variant="outline"
-                  secureTextEntry={!showPassword}
-                  value={credentials.values.confirmPassword}
-                />
-              </View>
-            )}
-            {feedback}
-            <Button size="lg" loading={credentials.isSubmitting} onPress={() => void credentials.submitForm()}>
-              {mode === "login" ? "ورود به حساب" : "ساخت حساب"}
-            </Button>
-            <Pressable
-              accessibilityRole="button"
-              disabled={credentials.isSubmitting}
-              onPress={() => {
-                setError("");
-                router.replace(mode === "login" ? "/register" : "/login");
-              }}
-            >
-              <Text style={styles.switchText}>
-                {mode === "login" ? "هنوز حساب نداری؟  " : "از قبل حساب داری؟  "}
-                <Text style={styles.link}>{mode === "login" ? "ثبت‌نام کن" : "وارد شو"}</Text>
-              </Text>
-            </Pressable>
-          </View>
-        )}
-      </ScrollView>
-    </SafeAreaView>
+          )}
+          {feedback}
+          <Button size="lg" loading={credentials.isSubmitting} onPress={() => void credentials.submitForm()}>
+            {mode === "login" ? "ورود به حساب" : "ساخت حساب"}
+          </Button>
+          <Pressable
+            accessibilityRole="button"
+            disabled={credentials.isSubmitting}
+            onPress={() => {
+              setError("");
+              router.replace(mode === "login" ? "/register" : "/login");
+            }}
+          >
+            <Text style={styles.switchText}>
+              {mode === "login" ? "هنوز حساب نداری؟  " : "از قبل حساب داری؟  "}
+              <Text style={styles.link}>{mode === "login" ? "ثبت‌نام کن" : "وارد شو"}</Text>
+            </Text>
+          </Pressable>
+        </View>
+      )}
+    </AccountScrollView>
   );
 }
 
