@@ -19,7 +19,7 @@ The dashboard is available in development. Production requests to `/admin` retur
 
 The root layout sets Persian RTL and loads local Vazirmatn in regular (400) and bold (700). Both routes use the Olympic orange and the mobile light and dark palette. The theme follows the device color preference and falls back to dark.
 
-Tailwind CSS v4 runs through `postcss.config.mjs` and detects classes in the web workspace. `src/app/globals.css` loads Tailwind and defines the CSS-first theme, shared typography, keyboard focus and reduced-motion behavior.
+Development and production builds use Next.js with Webpack. Tailwind CSS v4 runs through `postcss.config.mjs` and detects classes in the web workspace. `src/app/globals.css` loads Tailwind and defines the CSS-first theme, shared typography, keyboard focus and reduced-motion behavior.
 
 Use `font-sans` for Vazirmatn, `bg-background text-foreground` for the page and `bg-surface rounded-panel` for panels. Use `bg-primary text-on-primary` for filled actions, `text-primary-text` for links and `min-h-control rounded-control` for form controls. The color utilities adapt to the device theme.
 
