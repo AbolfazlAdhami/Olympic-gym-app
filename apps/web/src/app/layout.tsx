@@ -19,11 +19,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html
-      lang="fa"
-      dir="rtl"
-      className={`${vazirmatn.variable} bg-background font-sans text-foreground`}
-    >
+    <html lang="fa" dir="rtl" className={`${vazirmatn.variable} bg-background font-sans text-foreground`}>
       <body>{children}</body>
     </html>
   );

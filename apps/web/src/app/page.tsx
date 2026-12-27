@@ -13,17 +13,27 @@ export default function LandingPage() {
         </Link>
         <nav aria-label="ناوبری اصلی">
           <a href="#features">امکانات</a>
-          <a href={storeUrl}>دریافت اپ <span aria-hidden="true">↗</span></a>
+          <a href={storeUrl}>
+            دریافت اپ <span aria-hidden="true">↗</span>
+          </a>
         </nav>
       </header>
 
       <main>
         <section className="hero frame" aria-labelledby="hero-title">
           <div className="hero-copy">
-            <p className="eyebrow"><span aria-hidden="true" /> اپلیکیشن بدنسازی المپیک</p>
-            <h1 id="hero-title">تمرین کن.<br /><em>با شناخت حرکت.</em></h1>
+            <p className="eyebrow">
+              <span aria-hidden="true" /> اپلیکیشن بدنسازی المپیک
+            </p>
+            <h1 id="hero-title">
+              تمرین کن.
+              <br />
+              <em>با شناخت حرکت.</em>
+            </h1>
             <p className="lede">حرکت مناسب را پیدا کن، اجرای آن را ببین و بدان در هر تمرین کدام عضله را درگیر می‌کنی.</p>
-            <a className="primary-button" href={storeUrl}>دریافت از مایکت <span aria-hidden="true">↗</span></a>
+            <a className="primary-button" href={storeUrl}>
+              دریافت از مایکت <span aria-hidden="true">↗</span>
+            </a>
             <p className="platform-note">برای اندروید · مشاهدهٔ رایگان حرکات</p>
           </div>
 

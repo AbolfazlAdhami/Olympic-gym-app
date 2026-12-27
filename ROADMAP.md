@@ -97,6 +97,10 @@ This is the short entry checklist for M1, not a separate feature milestone that 
 ## M7 — Adaptive coaching and content operations
 
 - [x] Add the Next.js landing page and a local read-only dashboard that previews published catalog data.
+- [ ] Fix and verify the web app setup.
+  - [ ] Reproduce the install failure from the repository root, resolve missing Next.js and Tailwind CSS v4 dependencies, and verify a clean install from the root lockfile.
+  - [ ] Run `npm run dev:web` and check `/` and `/admin` in a browser. Verify that generated Tailwind styles and local Vazirmatn weights 400 and 700 load, and check Persian RTL in light and dark modes.
+  - [ ] Run the web workspace lint, typecheck, tests, and production build.
 - [ ] Add explainable progression/deload suggestions using workout and recovery history, with user approval and program versioning.
 - [ ] Build protected admin review, catalog enrichment and immutable dataset publication with audit trail and rollback.
 - [ ] Keep AI-enriched exercise and safety content in draft until human review.
