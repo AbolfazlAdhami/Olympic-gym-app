@@ -103,7 +103,10 @@ This is the short entry checklist for M1, not a separate feature milestone that 
   - [x] Check the landing page and development admin preview in Chrome. Verify generated Tailwind styles, local Vazirmatn weights 400 and 700, and Persian RTL in light and dark mode using the built landing page. The admin preview rendered its catalog-unavailable state.
   - [x] Run the web workspace lint, typecheck, tests, and production build. All passed on 2026-12-27 with Webpack and Tailwind's PostCSS plugin.
 - [x] Add shadcn/ui-based staff sign-in and invitation signup, server-enforced admin and coach roles, and coach search and creation of saved programs using published catalog exercises.
-- [ ] Apply the staff schema upgrade to a test PostgreSQL database and verify invitation redemption, role routing, and saved-program access through the browser.
+- [x] Apply the staff schema upgrade to local PostgreSQL, redeem an admin invitation, and sign in as an admin in the browser. Confirmed by the project owner.
+- [x] Cover coach invitation redemption, sign-in, program creation, and program permissions in API service tests. The two-coach fixture verifies that each coach can list and open their own programs and that admins can open both coaches' programs.
+- [ ] Verify coach invitation redemption and role routing in the browser. Create a saved program as a coach and verify that the coach sees only their own programs and the admin can view all saved programs.
+  - This workspace could not reach Docker, PostgreSQL, or the local app ports during verification.
 - [ ] Add explainable progression/deload suggestions using workout and recovery history, with user approval and program versioning.
 - [ ] Build protected admin review, catalog enrichment and immutable dataset publication with audit trail and rollback.
 - [ ] Keep AI-enriched exercise and safety content in draft until human review.

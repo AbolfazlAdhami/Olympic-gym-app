@@ -5,13 +5,13 @@
     "slug": "olympic-gym",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/branding/app-icon.png",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
-      "image": "./assets/splash-icon.png",
+      "image": "./assets/branding/splash-logo.png",
       "resizeMode": "contain",
-      "backgroundColor": "#151617"
+      "backgroundColor": "#171719"
     },
     "ios": {
       "supportsTablet": true
@@ -19,15 +19,16 @@
     "android": {
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#151617"
+        "foregroundImage": "./assets/branding/android-foreground.png",
+        "monochromeImage": "./assets/branding/android-monochrome.png",
+        "backgroundColor": "#171719"
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "package": "com.abolfazl.olympicgym"
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/branding/app-icon.png"
     },
     "experiments": {
       "typedRoutes": true

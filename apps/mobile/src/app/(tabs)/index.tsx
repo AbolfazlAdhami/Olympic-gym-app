@@ -26,7 +26,7 @@ export default function HomeScreen() {
     <SafeAreaView edges={["top"]} style={styles.page}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.brandRow}>
-          <Image accessibilityLabel="نشان OLYMPIC" source={require("../../../assets/icon.png")} style={styles.logo} />
+          <Image accessibilityLabel="نشان OLYMPIC" source={require("../../../assets/branding/app-icon.png")} style={styles.logo} />
           <Text style={styles.brand}>OLYMPIC</Text>
         </View>
         <View style={styles.panel}>

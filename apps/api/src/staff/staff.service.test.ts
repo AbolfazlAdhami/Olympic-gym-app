@@ -10,6 +10,32 @@ function makeService(prisma: object, auth: object = {}, catalog: object = {}) {
   return new StaffService(prisma as PrismaService, auth as AuthService, catalog as CatalogService);
 }
 
+test("coach credentials issue a session with the stored coach role", async () => {
+  const issued = { accessToken: "test-access", refreshToken: "test-refresh", expiresIn: 1800 };
+  const coachId = "coach-one";
+  const staff = makeService({
+    staffMembership: {
+      async findUnique({ where }: { where: { userId: string } }) {
+        assert.equal(where.userId, coachId);
+        return { userId: coachId, role: "coach" };
+      },
+    },
+  }, {
+    async authenticate(phone: string, password: string) {
+      assert.equal(phone, "09123456789");
+      assert.equal(password, "test-password-only");
+      return { id: coachId };
+    },
+    async issue(userId: string) {
+      assert.equal(userId, coachId);
+      return issued;
+    },
+  });
+  assert.deepEqual(await staff.login("09123456789", "test-password-only"), {
+    role: "coach", ...issued,
+  });
+});
+
 test("member credentials cannot create a staff session", async () => {
   const staff = makeService({
     staffMembership: { findUnique: async () => null },
@@ -53,23 +79,34 @@ test("registration claims a phone-bound invitation once and uses its stored role
 });
 
 test("coaches can search and open only their own programs", async () => {
+  const first = { id: "program-one", coachId: "coach-one", title: "توان ۱" };
+  const second = { id: "program-two", coachId: "coach-two", title: "توان ۲" };
+  const programs = [first, second];
   const staff = makeService({
     staffProgram: {
       findMany({ where }: { where: { coachId?: string; title: { contains: string } } }) {
-        assert.equal(where.title.contains, "توان");
-        return Promise.resolve(where.coachId);
+        return Promise.resolve(programs.filter(program =>
+          (!where.coachId || program.coachId === where.coachId) && program.title.includes(where.title.contains),
+        ));
       },
       findFirst({ where }: { where: { id: string; coachId?: string } }) {
-        return Promise.resolve(where.coachId === "coach-one" || !where.coachId ? { id: where.id } : null);
+        return Promise.resolve(programs.find(program =>
+          program.id === where.id && (!where.coachId || program.coachId === where.coachId),
+        ) ?? null);
       },
     },
   });
-  const coach = { userId: "coach-two", role: "coach" as const };
-  assert.equal(await staff.listPrograms(coach, " توان "), coach.userId);
+  const coachOne = { userId: "coach-one", role: "coach" as const };
+  const coachTwo = { userId: "coach-two", role: "coach" as const };
   const admin = { userId: "admin", role: "admin" as const };
-  assert.equal(await staff.listPrograms(admin, " توان "), undefined);
-  await assert.rejects(staff.readProgram(coach, "program"), { status: 404 });
-  assert.deepEqual(await staff.readProgram(admin, "program"), { id: "program" });
+  assert.deepEqual(await staff.listPrograms(coachOne, " توان "), [first]);
+  assert.deepEqual(await staff.listPrograms(coachTwo, "توان"), [second]);
+  assert.deepEqual(await staff.listPrograms(admin, "توان"), [first, second]);
+  assert.deepEqual(await staff.readProgram(coachOne, first.id), first);
+  await assert.rejects(staff.readProgram(coachOne, second.id), { status: 404 });
+  await assert.rejects(staff.readProgram(coachTwo, first.id), { status: 404 });
+  assert.deepEqual(await staff.readProgram(admin, first.id), first);
+  assert.deepEqual(await staff.readProgram(admin, second.id), second);
 });
 
 test("saved programs use catalog names and reject a repeated exercise on the same day", async () => {
