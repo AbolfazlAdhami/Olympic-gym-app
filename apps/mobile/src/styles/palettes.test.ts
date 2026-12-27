@@ -20,3 +20,10 @@ test("body, accent text, and button labels remain readable in both palettes", ()
     assert.ok(contrast(color.onPrimary, color.primary) >= 4.5, `${mode} button label`);
   }
 });
+
+test("floating tab labels have sufficient contrast in both palettes", () => {
+  for (const [mode, color] of Object.entries(palettes)) {
+    assert.ok(contrast(color.primaryText, color.primaryMuted) >= 4.5, `${mode} selected tab`);
+    assert.ok(contrast(color.textSubtle, color.surface) >= 4.5, `${mode} unselected tab`);
+  }
+});

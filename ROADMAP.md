@@ -10,6 +10,8 @@ The published app has Persian/RTL exercise browsing, local SQLite catalog, a dev
 - [x] Run mobile lint, API and mobile typechecks, and automated tests from the workspace. The 2026-12-16 review passed 16 API tests and 7 mobile tests.
 - [x] Validate the 1,324 stable catalog IDs and check that all referenced image and GIF paths exist in the checkout.
 - [ ] Run and record a reproducible Android release build for Myket.
+- [ ] Check the floating tab bar and bottom safe area on cold launch and after returning to the app. Test light and dark themes with gesture and three-button navigation on Android and the home indicator on iOS.
+- [x] Add an امکانات tab with separate preview routes for programs, nutrition, habits, and progress. Their workflows remain tracked in the milestones below.
 - [ ] Define a staged rollout, monitoring and rollback before removing bundled assets or changing onboarding.
 
 This is the short entry checklist for M1, not a separate feature milestone that delays the API.

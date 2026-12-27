@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-nati
 import { useFonts, Vazirmatn_400Regular, Vazirmatn_500Medium, Vazirmatn_600SemiBold, Vazirmatn_700Bold } from "@expo-google-fonts/vazirmatn";
 import { Stack, type ErrorBoundaryProps } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { setBackgroundColorAsync } from "expo-system-ui";
 import { Provider } from "react-redux";
 import { ModeProvider } from "../providers/mode-provider";
 import { store, useAppDispatch, useAppSelector } from "../store";
@@ -29,12 +30,19 @@ function AppLayout() {
     void dispatch(loadAccount());
   }, [dispatch]);
   const [theme, styles] = useThemedStyles(createStyles);
+  const background = theme.colors.background;
+  useEffect(() => {
+    void setBackgroundColorAsync(background).catch(() => {
+      if (__DEV__) console.warn("Could not update the native root background.");
+    });
+  }, [background]);
+
   const [fontsLoaded, fontError] = useFonts({ Vazirmatn_400Regular, Vazirmatn_500Medium, Vazirmatn_600SemiBold, Vazirmatn_700Bold });
   return (
-    <>
+    <View style={styles.root}>
       <StatusBar style="auto" />
       {fontsLoaded || fontError ? (
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.background } }}>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: background } }}>
           <Stack.Screen name="index" />
           <Stack.Screen name="onboarding" />
           <Stack.Screen name="login" />
@@ -51,7 +59,7 @@ function AppLayout() {
           <ActivityIndicator color={theme.colors.primary} size="large" />
         </View>
       )}
-    </>
+    </View>
   );
 }
 
@@ -67,6 +75,7 @@ export default function RootLayout() {
 
 const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
+    root: { flex: 1, backgroundColor: theme.colors.background },
     container: { flex: 1, alignItems: "center", justifyContent: "center", gap: theme.spacing.lg, padding: theme.spacing.xl, backgroundColor: theme.colors.background },
     brand: { color: theme.colors.primaryText, fontFamily: "Vazirmatn_700Bold", letterSpacing: 4 },
     title: { color: theme.colors.text, fontSize: theme.typography.subtitle.fontSize, fontFamily: "Vazirmatn_700Bold" },
