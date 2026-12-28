@@ -43,6 +43,7 @@ This is the short entry checklist for M1, not a separate feature milestone that 
 - [x] Verify that the pinned Git commit tracks all 2,648 JPG and GIF paths referenced by the published catalog. Checked on 2026-12-28.
 - [ ] Verify representative JPG and GIF requests from a release Android build on target networks. See [the pinned media checks](docs/MEDIA_DELIVERY.md#pinned-media-checks).
 - [x] Cache the 20 most recently viewed exercise details and show saved details when the catalog is unavailable during a signed-in session.
+- [x] Redesign the Persian exercise detail screen and show up to six related exercises from the published catalog when online.
 - [ ] Verify offline detail loading, an uncached exercise, media reuse and retry after reconnecting on Android. See [the offline detail checks](docs/MEDIA_DELIVERY.md#offline-exercise-detail-checks).
 - [ ] Release in stages: verify remote catalog/media while the existing bundle is available; measure size, traffic, error rates and load performance; only then ship a smaller build without bundled GIFs/images. Keep rollback to the last compatible release.
 - [ ] Test switching the configurable media base URL to VPS storage without changing exercise IDs. See the migration trigger below.

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getCatalogExercise, listCatalogExercises, loadCatalogRelease } from "./catalog.api";
+import { getCatalogExercise, listCatalogExercises, listRelatedExercises, loadCatalogRelease } from "./catalog.api";
 
 const previousBase = process.env.EXPO_PUBLIC_API_BASE_URL;
 process.env.EXPO_PUBLIC_API_BASE_URL = "https://api.example.test";
@@ -36,4 +36,24 @@ test("catalog requests use API pagination and map published field names", async 
 
 test("invalid exercise IDs never reach the network", async () => {
   await assert.rejects(getCatalogExercise("../users"), /نامعتبر/);
+  await assert.rejects(listRelatedExercises("../users"), /نامعتبر/);
+});
+
+test("related exercises use the selected exercise ID and map the returned summaries", async (t) => {
+  const previous = process.env.EXPO_PUBLIC_API_BASE_URL;
+  process.env.EXPO_PUBLIC_API_BASE_URL = "https://api.example.test";
+  t.after(() => {
+    if (previous === undefined) delete process.env.EXPO_PUBLIC_API_BASE_URL;
+    else process.env.EXPO_PUBLIC_API_BASE_URL = previous;
+  });
+  t.mock.method(globalThis, "fetch", async (input: RequestInfo | URL) => {
+    assert.equal(String(input), "https://api.example.test/api/v1/catalog/exercises/0001/related");
+    return Response.json({ success: true, data: [{
+      id: "0002", name: "تمرین", category: "chest", body_part: "chest", equipment: "barbell",
+      muscle_group: "chest", target: "pectorals", image: "images/a.jpg", gif_url: "videos/a.gif",
+    }] });
+  });
+
+  const [item] = await listRelatedExercises("0001");
+  assert.deepEqual([item.id, item.bodyPart, item.gifUrl], ["0002", "chest", "videos/a.gif"]);
 });

@@ -119,3 +119,9 @@ export async function getCatalogExercise(id: string): Promise<CatalogExercise> {
   const exercise = await get<ApiExercise>(`/exercises/${id}`);
   return { ...mapItem(exercise), instructions: exercise.instructions, secondaryMuscles: exercise.secondary_muscles };
 }
+
+export async function listRelatedExercises(id: string): Promise<CatalogListItem[]> {
+  if (!isCatalogExerciseId(id)) throw new Error("شناسهٔ تمرین نامعتبر است.");
+  const items = await get<ApiListItem[]>(`/exercises/${id}/related`);
+  return items.map(mapItem);
+}

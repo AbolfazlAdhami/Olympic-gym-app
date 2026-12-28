@@ -4,690 +4,338 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { CatalogUnavailableError, type CatalogExercise } from "../../features/exercises/catalog.api";
+import { CatalogUnavailableError, listRelatedExercises, type CatalogExercise, type CatalogListItem } from "../../features/exercises/catalog.api";
+import { getExerciseLabel } from "../../features/exercises/exercise-labels.fa";
 import { exerciseDetailCache } from "../../features/exercises/exercise-detail-storage";
 import { resolveExerciseMediaAsset } from "../../features/exercises/exerciseMedia";
 import { useThemedStyles, type AppTheme } from "../../styles/useThemedStyles";
-import { getExerciseLabel } from "../../features/exercises/exercise-labels.fa";
 
-interface ExerciseDetail extends CatalogExercise {
-  imageAsset: string | null;
-  animationAsset: string | null;
+interface ExerciseDetail {
+  exercise: CatalogExercise;
+  mediaBaseUrl: string;
   cached: boolean;
 }
 
-type LoadState = "loading" | "ready" | "error";
-type MediaSelection = "animation" | "image";
+type DetailState = { id: string } & (
+  { status: "loading" } |
+  { status: "ready"; detail: ExerciseDetail } |
+  { status: "error"; offline: boolean }
+);
+
+const mediaModes = [
+  { key: "animation", label: "نمایش حرکت", icon: "play-circle-outline" },
+  { key: "photo", label: "تصویر ثابت", icon: "image-outline" },
+] as const;
 
 export default function ExerciseDetailScreen() {
   const [theme, styles] = useThemedStyles(createStyles);
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const [detail, setDetail] = useState<ExerciseDetail | null>(null);
-  const [loadState, setLoadState] = useState<LoadState>("loading");
-  const [unavailable, setUnavailable] = useState(false);
-  const [reloadKey, setReloadKey] = useState(0);
-  const [selectedMedia, setSelectedMedia] = useState<MediaSelection>("animation");
-  const [mediaFailed, setMediaFailed] = useState(false);
+  const [state, setState] = useState<DetailState>({ id, status: "loading" });
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
-    let isMounted = true;
+    let active = true;
+    exerciseDetailCache.load(id).then(
+      (detail) => { if (active) setState({ id, status: "ready", detail }); },
+      (error: unknown) => { if (active) setState({ id, status: "error", offline: error instanceof CatalogUnavailableError }); },
+    );
+    return () => { active = false; };
+  }, [id, retry]);
 
-    async function loadExercise(): Promise<void> {
-      setLoadState("loading");
-
-      try {
-        const { exercise, mediaBaseUrl, cached } = await exerciseDetailCache.load(id);
-
-        const exerciseDetail: ExerciseDetail = {
-          ...exercise,
-          cached,
-          imageAsset: resolveExerciseMediaAsset(exercise.image, mediaBaseUrl),
-          animationAsset: resolveExerciseMediaAsset(exercise.gifUrl, mediaBaseUrl),
-        };
-        if (isMounted) {
-          setDetail(exerciseDetail);
-          setSelectedMedia(exerciseDetail.animationAsset !== null ? "animation" : "image");
-          setLoadState("ready");
-        }
-      } catch (error: unknown) {
-        console.error("Exercise detail could not be loaded.", error);
-
-        if (isMounted) {
-          setUnavailable(error instanceof CatalogUnavailableError);
-          setLoadState("error");
-        }
-      }
-    }
-
-    void loadExercise();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [id, reloadKey]);
-
-  const currentMediaAsset = selectedMedia === "animation"
-    ? detail?.animationAsset ?? detail?.imageAsset ?? null
-    : detail?.imageAsset ?? detail?.animationAsset ?? null;
-  const hasBothMedia = detail?.animationAsset !== null && detail?.imageAsset !== null;
-  const currentMediaLabel = selectedMedia === "animation" ? "نمایش حرکت" : "تصویر ثابت";
-
-  useEffect(() => {
-    setMediaFailed(false);
-  }, [currentMediaAsset]);
-
-  function selectMedia(selection: MediaSelection): void {
-    setSelectedMedia(selection);
-    setMediaFailed(false);
+  function reload() {
+    setState({ id, status: "loading" });
+    setRetry((current) => current + 1);
   }
 
-  if (loadState === "loading" || (loadState === "ready" && detail?.id !== id)) {
-    return (
-      <SafeAreaView edges={["top", "bottom"]} style={styles.safeArea}>
-        <View style={styles.stateContainer}>
-          <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text style={styles.stateText}>در حال بارگذاری جزئیات تمرین</Text>
-        </View>
-      </SafeAreaView>
-    );
-  }
-
-  if (loadState === "error" || detail === null) {
-    return (
-      <SafeAreaView edges={["top", "bottom"]} style={styles.safeArea}>
-        <View style={styles.errorContainer}>
-          <Pressable accessibilityLabel="بازگشت" accessibilityRole="button" onPress={() => router.back()} style={styles.backButton}>
-            <Ionicons color={theme.colors.text} name="chevron-forward" size={24} />
-          </Pressable>
-          <Text style={styles.errorTitle}>تمرین بارگذاری نشد</Text>
-          <Text style={styles.stateText}>{unavailable
-            ? "نسخه‌ای از این تمرین روی دستگاه ذخیره نشده است. به اینترنت وصل شوید و دوباره تلاش کنید."
-            : "دوباره تلاش کنید یا به فهرست تمرین‌ها برگردید."}</Text>
-          <Pressable accessibilityRole="button" onPress={() => setReloadKey((current) => current + 1)} style={styles.retryButton}>
-            <Text style={styles.retryButtonText}>تلاش دوباره</Text>
-          </Pressable>
-        </View>
-      </SafeAreaView>
-    );
+  function goBack() {
+    if (router.canGoBack()) router.back();
+    else router.replace("/(tabs)/exercises");
   }
 
   return (
-    <SafeAreaView edges={["top"]} style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.topBar}>
-          <Pressable accessibilityLabel="بازگشت به فهرست تمرین‌ها" accessibilityRole="button" onPress={() => router.back()} style={styles.backButton}>
-            <Ionicons color={theme.colors.text} name="chevron-forward" size={24} />
+    <SafeAreaView edges={["top", "bottom"]} style={styles.screen}>
+      <View style={styles.header}>
+        <Pressable accessibilityLabel="بازگشت" accessibilityRole="button" onPress={goBack} style={styles.backButton}>
+          <Ionicons color={theme.colors.text} name="chevron-forward" size={23} />
+        </Pressable>
+        <Text style={styles.headerTitle}>راهنمای حرکت</Text>
+      </View>
+      {state.id !== id || state.status === "loading" ? (
+        <View accessibilityLiveRegion="polite" style={styles.centered}>
+          <ActivityIndicator size="large" color={theme.colors.primary} />
+          <Text style={styles.mutedText}>در حال بارگذاری جزئیات تمرین</Text>
+        </View>
+      ) : state.status === "error" ? (
+        <View accessibilityLiveRegion="polite" style={styles.centered}>
+          <Text accessibilityRole="header" style={styles.sectionTitle}>تمرین بارگذاری نشد</Text>
+          <Text style={styles.centeredText}>{state.offline
+            ? "نسخه‌ای از این تمرین روی دستگاه ذخیره نشده است. به اینترنت وصل شوید و دوباره تلاش کنید."
+            : "دوباره تلاش کنید یا به فهرست تمرین‌ها برگردید."}</Text>
+          <Pressable accessibilityRole="button" onPress={reload} style={styles.action}>
+            <Text style={styles.actionText}>تلاش دوباره</Text>
           </Pressable>
-          <Text style={styles.topBarTitle}>راهنمای حرکت</Text>
-          <View style={styles.topBarSpacer} />
         </View>
-
-        {detail.cached ? (
-          <View style={styles.offlineNote}>
-            <Ionicons color={theme.colors.primary} name="cloud-outline" size={17} />
-            <Text accessibilityLiveRegion="polite" style={styles.offlineNoteText}>نسخهٔ ذخیره‌شده روی دستگاه</Text>
-            <Pressable accessibilityRole="button" onPress={() => setReloadKey((current) => current + 1)}>
-              <Text style={styles.mediaFallbackText}>به‌روزرسانی</Text>
-            </Pressable>
-          </View>
-        ) : null}
-
-        <View style={styles.mediaFrame}>
-          {currentMediaAsset !== null && !mediaFailed ? (
-            <Image
-              accessibilityLabel={`${currentMediaLabel} ${detail.name}`}
-              cachePolicy="disk"
-              contentFit="contain"
-              onError={() => setMediaFailed(true)}
-              source={currentMediaAsset}
-              style={styles.mediaImage}
-              transition={200}
-            />
-          ) : (
-            <View style={styles.mediaFallback}>
-              <Ionicons color={theme.colors.primary} name="barbell-outline" size={52} />
-              <Text style={styles.mediaFallbackText}>برای نمایش نخست به اینترنت نیاز است؛ دوباره تلاش کنید.</Text>
-              <Pressable accessibilityRole="button" onPress={() => setMediaFailed(false)}>
-                <Text style={styles.mediaFallbackText}>تلاش دوباره</Text>
-              </Pressable>
-            </View>
-          )}
-          <View style={styles.mediaBadge}>
-            <View style={styles.mediaBadgeDot} />
-            <Text style={styles.mediaBadgeText}>{currentMediaLabel}</Text>
-          </View>
-        </View>
-
-        {hasBothMedia ? (
-          <View accessibilityRole="tablist" style={styles.mediaSelector}>
-            <Pressable
-              accessibilityRole="tab"
-              accessibilityState={{ selected: selectedMedia === "animation" }}
-              onPress={() => selectMedia("animation")}
-              style={[styles.mediaOption, selectedMedia === "animation" && styles.mediaOptionSelected]}
-            >
-              <Ionicons color={selectedMedia === "animation" ? theme.colors.onPrimary : theme.colors.textMuted} name="play-circle-outline" size={17} />
-              <Text style={[styles.mediaOptionText, selectedMedia === "animation" && styles.mediaOptionTextSelected]}>نمایش حرکت</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="tab"
-              accessibilityState={{ selected: selectedMedia === "image" }}
-              onPress={() => selectMedia("image")}
-              style={[styles.mediaOption, selectedMedia === "image" && styles.mediaOptionSelected]}
-            >
-              <Ionicons color={selectedMedia === "image" ? theme.colors.onPrimary : theme.colors.textMuted} name="image-outline" size={17} />
-              <Text style={[styles.mediaOptionText, selectedMedia === "image" && styles.mediaOptionTextSelected]}>تصویر ثابت</Text>
-            </Pressable>
-          </View>
-        ) : null}
-
-        <View style={styles.titleBlock}>
-          <View style={styles.categoryPill}>
-            <Text style={styles.categoryLabel}>{getExerciseLabel("category", detail.category)}</Text>
-          </View>
-          <Text style={styles.exerciseTitle}>{detail.name}</Text>
-          <Text style={styles.exerciseSubtitle}>راهنمای اجرای حرکت و عضلات درگیر</Text>
-        </View>
-
-        <View style={styles.targetCard}>
-          <View style={styles.targetIcon}>
-            <Ionicons color={theme.colors.primary} name="locate-outline" size={20} />
-          </View>
-          <View style={styles.targetTextBlock}>
-            <Text style={styles.targetLabel}>هدف اصلی</Text>
-            <Text style={styles.targetValue}>{getExerciseLabel("target", detail.target)}</Text>
-          </View>
-          <Ionicons color={theme.colors.textSubtle} name="arrow-back" size={17} />
-        </View>
-
-        <View style={styles.metadataGrid}>
-          <View style={styles.metadataCard}>
-            <View style={styles.metadataIcon}>
-              <Ionicons color={theme.colors.secondary} name="body-outline" size={18} />
-            </View>
-            <Text style={styles.metadataLabel}>بخش بدن</Text>
-            <Text style={styles.metadataValue}>{getExerciseLabel("body_part", detail.bodyPart)}</Text>
-          </View>
-          <View style={styles.metadataCard}>
-            <View style={styles.metadataIcon}>
-              <Ionicons color={theme.colors.secondary} name="barbell-outline" size={18} />
-            </View>
-            <Text style={styles.metadataLabel}>تجهیزات</Text>
-            <Text numberOfLines={2} style={styles.metadataValue}>{getExerciseLabel("equipment", detail.equipment)}</Text>
-          </View>
-        </View>
-
-        <View style={styles.section}>
-          <View style={styles.sectionHeading}>
-            <Text style={styles.sectionTitle}>عضلات درگیر</Text>
-            <Ionicons color={theme.colors.primary} name="fitness-outline" size={20} />
-          </View>
-          <Text style={styles.sectionCaption}>عضلهٔ اصلی</Text>
-          <View style={styles.muscleList}>
-            <View style={styles.muscleChipPrimary}>
-              <Text style={styles.muscleChipPrimaryText}>{getExerciseLabel("muscle", detail.muscleGroup)}</Text>
-            </View>
-          </View>
-
-          {detail.secondaryMuscles.length > 0 ? (
-            <>
-              <Text style={styles.sectionCaptionSecondary}>عضلات کمکی</Text>
-              <View style={styles.muscleList}>
-                {detail.secondaryMuscles.map((muscle) => (
-                  <View key={`secondary-${muscle}`} style={styles.muscleChip}>
-                    <Text style={styles.muscleChipText}>{getExerciseLabel("muscle", muscle)}</Text>
-                  </View>
-                ))}
-              </View>
-            </>
-          ) : null}
-        </View>
-
-        <View style={styles.section}>
-          <View style={styles.sectionHeading}>
-            <Text style={styles.sectionTitle}>مراحل اجرا</Text>
-            <View style={styles.stepCountBadge}>
-              <Text style={styles.stepCountText}>{detail.instructions.length} مرحله</Text>
-            </View>
-          </View>
-          {detail.instructions.length > 0 ? (
-            detail.instructions.map((instruction, index) => (
-              <View key={`${detail.id}-step-${index}`} style={styles.instructionRow}>
-                <View style={styles.instructionRail}>
-                  <View style={styles.instructionNumber}>
-                    <Text style={styles.instructionNumberText}>{String(index + 1).padStart(2, "0")}</Text>
-                  </View>
-                  {index < detail.instructions.length - 1 ? <View style={styles.instructionConnector} /> : null}
-                </View>
-                <Text style={styles.instructionText}>{instruction}</Text>
-              </View>
-            ))
-          ) : (
-            <View style={styles.emptyInstructions}>
-              <Text style={styles.emptyInstructionsText}>مراحل اجرای این حرکت ثبت نشده است.</Text>
-            </View>
-          )}
-        </View>
-
-      </ScrollView>
+      ) : <ExerciseGuide key={state.id} detail={state.detail} onRefresh={reload} />}
     </SafeAreaView>
   );
 }
 
-const createStyles = (theme: AppTheme) => StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
+function ExerciseGuide({ detail, onRefresh }: { detail: ExerciseDetail; onRefresh: () => void }) {
+  const [theme, styles] = useThemedStyles(createStyles);
+  const { exercise, mediaBaseUrl, cached } = detail;
+  const animation = resolveExerciseMediaAsset(exercise.gifUrl, mediaBaseUrl);
+  const photo = resolveExerciseMediaAsset(exercise.image, mediaBaseUrl);
+  const [mode, setMode] = useState<"animation" | "photo">(animation ? "animation" : "photo");
+  const [mediaFailed, setMediaFailed] = useState(false);
+  const source = mode === "animation" ? animation : photo;
+  const mediaLabel = mode === "animation" ? "نمایش حرکت" : "تصویر ثابت";
+  const facts = [
+    { label: "عضلهٔ هدف", value: getExerciseLabel("target", exercise.target), icon: "locate-outline" },
+    { label: "تجهیزات", value: getExerciseLabel("equipment", exercise.equipment), icon: "barbell-outline" },
+    { label: "بخش بدن", value: getExerciseLabel("body_part", exercise.bodyPart), icon: "body-outline" },
+  ] as const;
+
+  return (
+    <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <View style={styles.titleBlock}>
+        <Text style={styles.category}>{getExerciseLabel("category", exercise.category)}</Text>
+        <Text accessibilityRole="header" style={styles.exerciseTitle}>{exercise.name}</Text>
+      </View>
+
+      {cached ? (
+        <View style={styles.statusBanner}>
+          <Ionicons color={theme.colors.primaryText} name="cloud-offline-outline" size={18} />
+          <Text accessibilityLiveRegion="polite" style={styles.bannerLabel}>نسخهٔ ذخیره‌شده روی دستگاه</Text>
+          <Pressable accessibilityRole="button" onPress={onRefresh} style={styles.textButton}>
+            <Text style={styles.linkText}>به‌روزرسانی</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      <View style={styles.mediaCard}>
+        <View style={styles.mediaStage}>
+          {source && !mediaFailed ? (
+            <Image
+              accessibilityLabel={`${mediaLabel} ${exercise.name}`}
+              cachePolicy="disk"
+              contentFit="contain"
+              onError={() => setMediaFailed(true)}
+              recyclingKey={source}
+              source={source}
+              style={styles.fullImage}
+            />
+          ) : (
+            <View style={styles.mediaFallback}>
+              <Ionicons color={theme.colors.primaryText} name="image-outline" size={32} />
+              <Text style={styles.centeredText}>رسانهٔ تمرین در دسترس نیست.</Text>
+              {source ? (
+                <Pressable accessibilityRole="button" onPress={() => setMediaFailed(false)} style={styles.textButton}>
+                  <Text style={styles.linkText}>تلاش دوباره</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          )}
+        </View>
+        {animation && photo ? (
+          <View accessibilityRole="tablist" style={styles.mediaControls}>
+            {mediaModes.map(({ key, label, icon }) => (
+              <Pressable
+                key={key}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: mode === key }}
+                onPress={() => { setMode(key); setMediaFailed(false); }}
+                style={[styles.mediaControl, mode === key && styles.mediaControlActive]}
+              >
+                <Ionicons name={icon} size={19} color={mode === key ? theme.colors.onPrimary : theme.colors.textMuted} />
+                <Text style={[styles.mutedText, mode === key && styles.activeText]}>{label}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+      </View>
+
+      <View style={styles.factRow}>
+        {facts.map(({ label, value, icon }) => (
+          <View key={label} style={styles.fact}>
+            <Ionicons name={icon} color={theme.colors.primaryText} size={20} />
+            <View style={styles.rowCopy}>
+              <Text style={styles.mutedText}>{label}</Text>
+              <Text style={styles.itemTitle}>{value}</Text>
+            </View>
+          </View>
+        ))}
+      </View>
+
+      <View style={styles.section}>
+        <Text accessibilityRole="header" style={styles.sectionTitle}>مراحل اجرا</Text>
+        {exercise.instructions.length > 0 ? (
+          <View style={styles.stepList}>
+            {exercise.instructions.map((instruction, index) => (
+              <View key={index} style={[styles.step, index > 0 && styles.divider]}>
+                <Text style={styles.stepNumber}>{(index + 1).toLocaleString("fa-IR")}</Text>
+                <Text style={styles.stepText}>{instruction}</Text>
+              </View>
+            ))}
+          </View>
+        ) : <Text style={styles.mutedText}>مراحل اجرای این حرکت ثبت نشده است.</Text>}
+      </View>
+
+      <View style={styles.section}>
+        <Text accessibilityRole="header" style={styles.sectionTitle}>عضلات درگیر</Text>
+        <Text style={styles.mutedText}>{`عضلهٔ اصلی: ${getExerciseLabel("muscle", exercise.muscleGroup)}`}</Text>
+        {exercise.secondaryMuscles.length > 0 ? (
+          <>
+            <Text style={styles.mutedText}>عضلات کمکی</Text>
+            <View style={styles.chips}>
+              {[...new Set(exercise.secondaryMuscles)].map((muscle) => (
+                <Text key={muscle} style={styles.chip}>{getExerciseLabel("muscle", muscle)}</Text>
+              ))}
+            </View>
+          </>
+        ) : null}
+      </View>
+
+      {cached ? null : <RelatedExercises id={exercise.id} mediaBaseUrl={mediaBaseUrl} />}
+    </ScrollView>
+  );
+}
+
+type RelatedState = { status: "loading" | "error" } | { status: "ready"; items: CatalogListItem[] };
+
+function RelatedExercises({ id, mediaBaseUrl }: { id: string; mediaBaseUrl: string }) {
+  const [theme, styles] = useThemedStyles(createStyles);
+  const router = useRouter();
+  const [state, setState] = useState<RelatedState>({ status: "loading" });
+  const [retry, setRetry] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    listRelatedExercises(id).then(
+      (items) => { if (active) setState({ status: "ready", items }); },
+      () => { if (active) setState({ status: "error" }); },
+    );
+    return () => { active = false; };
+  }, [id, retry]);
+
+  if (state.status === "ready" && state.items.length === 0) return null;
+
+  return (
+    <View style={styles.section}>
+      <Text accessibilityRole="header" style={styles.sectionTitle}>تمرین‌های مرتبط</Text>
+      {state.status === "ready" ? (
+        <View style={styles.relatedList}>
+          {state.items.map((item) => {
+            const thumbnail = resolveExerciseMediaAsset(item.image, mediaBaseUrl);
+            const equipment = getExerciseLabel("equipment", item.equipment);
+            const target = getExerciseLabel("target", item.target);
+            return (
+              <Pressable
+                key={item.id}
+                accessibilityLabel={`${item.name}، ${target}، ${equipment}`}
+                accessibilityRole="link"
+                onPress={() => router.push({ pathname: "/exercise/[id]", params: { id: item.id } })}
+                style={({ pressed }) => [styles.relatedRow, pressed && styles.pressed]}
+              >
+                <View style={styles.thumbnail}>
+                  <Ionicons name="barbell-outline" size={23} color={theme.colors.primaryText} />
+                  {thumbnail ? <Image cachePolicy="disk" contentFit="contain" source={thumbnail} style={styles.thumbnailImage} /> : null}
+                </View>
+                <View style={styles.rowCopy}>
+                  <Text style={styles.itemTitle}>{item.name}</Text>
+                  <Text style={styles.mutedText}>{target} · {equipment}</Text>
+                </View>
+                <Ionicons name="chevron-back" size={18} color={theme.colors.textSubtle} />
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : state.status === "error" ? (
+        <View style={styles.statusBanner}>
+          <Text accessibilityLiveRegion="polite" style={styles.bannerLabel}>تمرین‌های مرتبط بارگذاری نشد.</Text>
+          <Pressable accessibilityRole="button" onPress={() => {
+            setState({ status: "loading" });
+            setRetry((current) => current + 1);
+          }} style={styles.textButton}>
+            <Text style={styles.linkText}>تلاش دوباره</Text>
+          </Pressable>
+        </View>
+      ) : <ActivityIndicator accessibilityLabel="بارگذاری تمرین‌های مرتبط" color={theme.colors.primary} />}
+    </View>
+  );
+}
+
+const createStyles = ({ colors, radius, spacing }: AppTheme) => StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  header: {
+    direction: "ltr", flexDirection: "row-reverse", alignItems: "center",
+    gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.xs,
+    borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border,
   },
+  backButton: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
+  headerTitle: { color: colors.textMuted, fontFamily: "Vazirmatn_600SemiBold", fontSize: 14, writingDirection: "rtl" },
   content: {
-    paddingHorizontal: theme.spacing.xl,
-    paddingBottom: theme.spacing.xxxl,
+    width: "100%", maxWidth: 720, alignSelf: "center", gap: spacing.lg,
+    paddingHorizontal: spacing.lg, paddingTop: spacing.xl, paddingBottom: spacing.xxxl,
   },
-  topBar: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    justifyContent: "space-between",
-    minHeight: 52,
-    marginBottom: theme.spacing.md,
+  titleBlock: { gap: spacing.xs, paddingRight: spacing.md, borderRightWidth: 4, borderRightColor: colors.primary },
+  category: { color: colors.primaryText, fontFamily: "Vazirmatn_600SemiBold", fontSize: 14, textAlign: "right", writingDirection: "rtl" },
+  exerciseTitle: { color: colors.text, fontFamily: "Vazirmatn_700Bold", fontSize: 29, textAlign: "right", writingDirection: "rtl" },
+  mediaCard: { overflow: "hidden", borderWidth: 1, borderColor: colors.border, borderRadius: radius.xl, backgroundColor: colors.surface },
+  mediaStage: { height: 270, backgroundColor: colors.surfaceRaised },
+  fullImage: { width: "100%", height: "100%" },
+  mediaFallback: { flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.md, gap: spacing.xs },
+  mediaControls: { direction: "ltr", flexDirection: "row-reverse", padding: spacing.xs, gap: spacing.xs },
+  mediaControl: {
+    flex: 1, minHeight: 48, flexDirection: "row-reverse", flexWrap: "wrap",
+    alignItems: "center", justifyContent: "center", padding: spacing.xs, gap: spacing.xs, borderRadius: radius.md,
   },
-  backButton: {
-    width: 42,
-    height: 42,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radius.pill,
-    backgroundColor: theme.colors.surface,
+  mediaControlActive: { backgroundColor: colors.primary },
+  activeText: { color: colors.onPrimary, fontFamily: "Vazirmatn_600SemiBold" },
+  factRow: { direction: "ltr", flexDirection: "row-reverse", flexWrap: "wrap", gap: spacing.sm },
+  fact: {
+    flex: 1, minWidth: 135, flexDirection: "row-reverse", alignItems: "center", gap: spacing.sm,
+    padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.surface,
   },
-  topBarTitle: {
-    color: theme.colors.textMuted,
-    fontFamily: "Vazirmatn_500Medium",
-    fontSize: theme.typography.small.fontSize,
-    writingDirection: "rtl",
+  section: { gap: spacing.sm, marginTop: spacing.sm },
+  sectionTitle: { color: colors.text, fontFamily: "Vazirmatn_700Bold", fontSize: 20, textAlign: "right", writingDirection: "rtl" },
+  stepList: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, backgroundColor: colors.surface },
+  step: { direction: "ltr", flexDirection: "row-reverse", alignItems: "flex-start", gap: spacing.md, padding: spacing.md },
+  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
+  stepNumber: {
+    minWidth: 34, borderRadius: radius.sm, paddingHorizontal: spacing.xs, paddingVertical: spacing.xxs,
+    color: colors.primaryText, backgroundColor: colors.primaryMuted, fontFamily: "Vazirmatn_700Bold", fontSize: 15, textAlign: "center",
   },
-  topBarSpacer: {
-    width: 42,
-    height: 42,
+  stepText: { flex: 1, color: colors.text, fontFamily: "Vazirmatn_400Regular", fontSize: 15, lineHeight: 26, textAlign: "right", writingDirection: "rtl" },
+  chips: { direction: "ltr", flexDirection: "row-reverse", flexWrap: "wrap", gap: spacing.xs },
+  chip: {
+    color: colors.text, backgroundColor: colors.surfaceRaised, borderRadius: radius.pill,
+    paddingHorizontal: spacing.md, paddingVertical: spacing.xs,
+    fontFamily: "Vazirmatn_500Medium", fontSize: 13, textAlign: "right", writingDirection: "rtl",
   },
-  mediaFrame: {
-    position: "relative",
-    overflow: "hidden",
-    height: 270,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radius.xxl,
-    backgroundColor: "#0B0D0B",
+  relatedList: { gap: spacing.xs },
+  relatedRow: {
+    direction: "ltr", flexDirection: "row-reverse", alignItems: "center", gap: spacing.md,
+    borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.sm, backgroundColor: colors.surface,
   },
-  mediaImage: {
-    width: "100%",
-    height: "100%",
+  pressed: { backgroundColor: colors.surfaceRaised },
+  thumbnail: {
+    width: 66, height: 66, borderRadius: radius.md, overflow: "hidden",
+    alignItems: "center", justifyContent: "center", backgroundColor: colors.surfaceRaised,
   },
-  mediaFallback: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: theme.spacing.sm,
+  thumbnailImage: { ...StyleSheet.absoluteFillObject },
+  rowCopy: { flex: 1, gap: spacing.xxs },
+  itemTitle: { color: colors.text, fontFamily: "Vazirmatn_600SemiBold", fontSize: 15, textAlign: "right", writingDirection: "rtl" },
+  mutedText: { color: colors.textMuted, fontFamily: "Vazirmatn_400Regular", fontSize: 13, textAlign: "right", writingDirection: "rtl" },
+  statusBanner: {
+    direction: "ltr", flexDirection: "row-reverse", alignItems: "center", gap: spacing.xs,
+    paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: colors.primaryMuted,
   },
-  mediaFallbackText: {
-    color: theme.colors.textMuted,
-    fontFamily: "Vazirmatn_400Regular",
-    fontSize: theme.typography.small.fontSize,
-    writingDirection: "rtl",
-  },
-  mediaBadge: {
-    position: "absolute",
-    right: theme.spacing.md,
-    bottom: theme.spacing.md,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.spacing.xs,
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: theme.spacing.xs,
-    borderRadius: theme.radius.pill,
-    backgroundColor: "rgba(16, 19, 16, 0.84)",
-  },
-  mediaBadgeDot: {
-    width: 7,
-    height: 7,
-    borderRadius: theme.radius.pill,
-    backgroundColor: theme.colors.primary,
-  },
-  mediaBadgeText: {
-    color: theme.colors.text,
-    fontFamily: "Vazirmatn_500Medium",
-    fontSize: theme.typography.caption.fontSize,
-    writingDirection: "rtl",
-  },
-  mediaSelector: {
-    flexDirection: "row",
-    gap: theme.spacing.xs,
-    marginTop: theme.spacing.sm,
-    padding: theme.spacing.xxs,
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.surface,
-  },
-  mediaOption: {
-    flex: 1,
-    minHeight: 42,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: theme.spacing.xs,
-    borderRadius: theme.radius.sm,
-  },
-  mediaOptionSelected: {
-    backgroundColor: theme.colors.primary,
-  },
-  mediaOptionText: {
-    color: theme.colors.textMuted,
-    fontFamily: "Vazirmatn_500Medium",
-    fontSize: theme.typography.caption.fontSize,
-    writingDirection: "rtl",
-  },
-  mediaOptionTextSelected: {
-    color: theme.colors.onPrimary,
-  },
-  titleBlock: {
-    alignItems: "flex-end",
-    marginTop: theme.spacing.xl,
-  },
-  categoryPill: {
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: theme.spacing.xxs,
-    borderRadius: theme.radius.pill,
-    backgroundColor: theme.colors.primaryMuted,
-  },
-  categoryLabel: {
-    color: theme.colors.primaryText,
-    fontFamily: "Vazirmatn_600SemiBold",
-    fontSize: theme.typography.caption.fontSize,
-    textAlign: "right",
-    writingDirection: "rtl",
-  },
-  exerciseTitle: {
-    marginTop: theme.spacing.sm,
-    color: theme.colors.text,
-    fontFamily: "Vazirmatn_700Bold",
-    fontSize: theme.typography.title.fontSize,
-    lineHeight: theme.typography.title.lineHeight,
-    textAlign: "right",
-    writingDirection: "rtl",
-  },
-  exerciseSubtitle: {
-    marginTop: theme.spacing.xxs,
-    color: theme.colors.textSubtle,
-    fontFamily: "Vazirmatn_400Regular",
-    fontSize: theme.typography.caption.fontSize,
-    textAlign: "right",
-    writingDirection: "rtl",
-  },
-  targetCard: {
-    minHeight: 72,
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    gap: theme.spacing.sm,
-    marginTop: theme.spacing.lg,
-    paddingHorizontal: theme.spacing.md,
-    borderWidth: 1,
-    borderColor: theme.colors.primaryMuted,
-    borderRadius: theme.radius.lg,
-    backgroundColor: theme.colors.surface,
-  },
-  targetIcon: {
-    width: 38,
-    height: 38,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.primaryMuted,
-  },
-  targetTextBlock: {
-    flex: 1,
-    alignItems: "flex-end",
-  },
-  targetLabel: {
-    color: theme.colors.textSubtle,
-    fontFamily: "Vazirmatn_400Regular",
-    fontSize: theme.typography.caption.fontSize,
-    writingDirection: "rtl",
-  },
-  targetValue: {
-    marginTop: 2,
-    color: theme.colors.text,
-    fontFamily: "Vazirmatn_600SemiBold",
-    fontSize: theme.typography.small.fontSize,
-    writingDirection: "rtl",
-  },
-  metadataGrid: {
-    flexDirection: "row-reverse",
-    gap: theme.spacing.sm,
-    marginTop: theme.spacing.sm,
-  },
-  metadataCard: {
-    flex: 1,
-    minHeight: 112,
-    alignItems: "flex-end",
-    justifyContent: "center",
-    padding: theme.spacing.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radius.lg,
-    backgroundColor: theme.colors.surface,
-  },
-  metadataIcon: {
-    width: 34,
-    height: 34,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: theme.spacing.xs,
-    borderRadius: theme.radius.sm,
-    backgroundColor: theme.colors.surfaceRaised,
-  },
-  metadataLabel: {
-    color: theme.colors.textSubtle,
-    fontFamily: "Vazirmatn_400Regular",
-    fontSize: theme.typography.caption.fontSize,
-    textAlign: "right",
-    writingDirection: "rtl",
-  },
-  metadataValue: {
-    marginTop: theme.spacing.xxs,
-    color: theme.colors.text,
-    fontFamily: "Vazirmatn_600SemiBold",
-    fontSize: theme.typography.small.fontSize,
-    textAlign: "right",
-    writingDirection: "rtl",
-  },
-  section: {
-    marginTop: theme.spacing.xxl,
-  },
-  sectionHeading: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    gap: theme.spacing.xs,
-    marginBottom: theme.spacing.md,
-  },
-  sectionTitle: {
-    color: theme.colors.text,
-    fontFamily: "Vazirmatn_700Bold",
-    fontSize: theme.typography.subtitle.fontSize,
-    textAlign: "right",
-    writingDirection: "rtl",
-  },
-  sectionCaption: {
-    marginBottom: theme.spacing.xs,
-    color: theme.colors.textSubtle,
-    fontFamily: "Vazirmatn_400Regular",
-    fontSize: theme.typography.caption.fontSize,
-    textAlign: "right",
-    writingDirection: "rtl",
-  },
-  sectionCaptionSecondary: {
-    marginTop: theme.spacing.md,
-    marginBottom: theme.spacing.xs,
-    color: theme.colors.textSubtle,
-    fontFamily: "Vazirmatn_400Regular",
-    fontSize: theme.typography.caption.fontSize,
-    textAlign: "right",
-    writingDirection: "rtl",
-  },
-  muscleList: {
-    flexDirection: "row-reverse",
-    flexWrap: "wrap",
-    gap: theme.spacing.xs,
-  },
-  muscleChipPrimary: {
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.xs,
-    borderRadius: theme.radius.pill,
-    backgroundColor: theme.colors.primaryMuted,
-  },
-  muscleChipPrimaryText: {
-    color: theme.colors.primaryText,
-    fontFamily: "Vazirmatn_600SemiBold",
-    fontSize: theme.typography.caption.fontSize,
-    writingDirection: "rtl",
-  },
-  muscleChip: {
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.xs,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radius.pill,
-    backgroundColor: theme.colors.surface,
-  },
-  muscleChipText: {
-    color: theme.colors.textMuted,
-    fontFamily: "Vazirmatn_500Medium",
-    fontSize: theme.typography.caption.fontSize,
-    writingDirection: "rtl",
-  },
-  stepCountBadge: {
-    marginRight: "auto",
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: theme.spacing.xxs,
-    borderRadius: theme.radius.pill,
-    backgroundColor: theme.colors.surfaceRaised,
-  },
-  stepCountText: {
-    color: theme.colors.textSubtle,
-    fontFamily: "Vazirmatn_500Medium",
-    fontSize: theme.typography.caption.fontSize,
-    writingDirection: "rtl",
-  },
-  instructionRow: {
-    flexDirection: "row-reverse",
-    alignItems: "stretch",
-    minHeight: 56,
-  },
-  instructionRail: {
-    alignItems: "center",
-    marginLeft: theme.spacing.sm,
-  },
-  instructionNumber: {
-    width: 34,
-    height: 34,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: theme.radius.sm,
-    backgroundColor: theme.colors.primaryMuted,
-  },
-  instructionNumberText: {
-    color: theme.colors.primaryText,
-    fontFamily: "Vazirmatn_600SemiBold",
-    fontSize: theme.typography.caption.fontSize,
-  },
-  instructionConnector: {
-    flex: 1,
-    width: 1,
-    marginVertical: theme.spacing.xxs,
-    backgroundColor: theme.colors.border,
-  },
-  instructionText: {
-    flex: 1,
-    paddingBottom: theme.spacing.lg,
-    color: theme.colors.textMuted,
-    fontFamily: "Vazirmatn_400Regular",
-    fontSize: theme.typography.small.fontSize,
-    lineHeight: theme.typography.body.lineHeight,
-    textAlign: "right",
-    writingDirection: "rtl",
-  },
-  emptyInstructions: {
-    padding: theme.spacing.lg,
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.surface,
-  },
-  emptyInstructionsText: {
-    color: theme.colors.textSubtle,
-    fontFamily: "Vazirmatn_400Regular",
-    fontSize: theme.typography.small.fontSize,
-    textAlign: "right",
-    writingDirection: "rtl",
-  },
-  offlineNote: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: theme.spacing.xs,
-    marginTop: theme.spacing.xl,
-    padding: theme.spacing.md,
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.surface,
-  },
-  offlineNoteText: {
-    flexShrink: 1,
-    color: theme.colors.textSubtle,
-    fontFamily: "Vazirmatn_400Regular",
-    fontSize: theme.typography.caption.fontSize,
-    textAlign: "right",
-    writingDirection: "rtl",
-  },
-  stateContainer: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: theme.spacing.xl,
-    backgroundColor: theme.colors.background,
-  },
-  errorContainer: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: theme.spacing.xl,
-    backgroundColor: theme.colors.background,
-  },
-  errorTitle: {
-    marginTop: theme.spacing.xl,
-    color: theme.colors.text,
-    fontFamily: "Vazirmatn_700Bold",
-    fontSize: theme.typography.subtitle.fontSize,
-    textAlign: "center",
-    writingDirection: "rtl",
-  },
-  stateText: {
-    marginTop: theme.spacing.sm,
-    color: theme.colors.textMuted,
-    fontFamily: "Vazirmatn_400Regular",
-    fontSize: theme.typography.small.fontSize,
-    lineHeight: theme.typography.small.lineHeight,
-    textAlign: "center",
-    writingDirection: "rtl",
-  },
-  retryButton: {
-    minHeight: 46,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: theme.spacing.lg,
-    paddingHorizontal: theme.spacing.xl,
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.primary,
-  },
-  retryButtonText: {
-    color: theme.colors.onPrimary,
-    fontFamily: "Vazirmatn_600SemiBold",
-    fontSize: theme.typography.small.fontSize,
-  },
+  bannerLabel: { flex: 1, color: colors.text, fontFamily: "Vazirmatn_500Medium", fontSize: 13, textAlign: "right", writingDirection: "rtl" },
+  textButton: { minHeight: 48, justifyContent: "center", paddingHorizontal: spacing.xs, flexShrink: 1 },
+  linkText: { color: colors.primaryText, fontFamily: "Vazirmatn_700Bold", fontSize: 13, textAlign: "right", writingDirection: "rtl" },
+  centered: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.sm, padding: spacing.xl },
+  centeredText: { color: colors.textMuted, fontFamily: "Vazirmatn_400Regular", fontSize: 14, textAlign: "center", writingDirection: "rtl" },
+  action: { minHeight: 48, justifyContent: "center", paddingHorizontal: spacing.lg, borderRadius: radius.md, backgroundColor: colors.primary },
+  actionText: { color: colors.onPrimary, fontFamily: "Vazirmatn_700Bold", fontSize: 14, textAlign: "center", writingDirection: "rtl" },
 });

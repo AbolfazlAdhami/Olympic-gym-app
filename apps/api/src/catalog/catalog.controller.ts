@@ -10,6 +10,10 @@ function integerQuery(value: string | undefined, fallback: number, max: number):
   return Number(value);
 }
 
+function validateExerciseId(id: string): void {
+  if (!/^[0-9]{4}$/.test(id)) throw new BadRequestException("Invalid exercise ID");
+}
+
 @Controller("catalog")
 @ApiTags("Catalog")
 export class CatalogController {
@@ -48,7 +52,17 @@ export class CatalogController {
   @ApiResponse({ status: 200, description: "Exercise details" })
   @ApiResponse({ status: 404, description: "Exercise not found" })
   get(@Param("id") id: string) {
-    if (!/^[0-9]{4}$/.test(id)) throw new BadRequestException("Invalid exercise ID");
+    validateExerciseId(id);
     return this.catalog.get(id);
+  }
+
+  @Get("exercises/:id/related")
+  @ApiOperation({ summary: "List up to six exercises with a shared target, muscle group, or body part" })
+  @ApiParam({ name: "id", example: "0001" })
+  @ApiResponse({ status: 200, description: "Ranked summaries without the source exercise" })
+  @ApiResponse({ status: 404, description: "Exercise not found" })
+  related(@Param("id") id: string) {
+    validateExerciseId(id);
+    return this.catalog.related(id);
   }
 }

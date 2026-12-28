@@ -35,6 +35,7 @@ In local development, OpenAPI documentation is available at `http://localhost:30
 | `GET /api/v1/catalog/release` | Release ID, schema version, record count, SHA-256 and public media base URL |
 | `GET /api/v1/catalog/exercises?offset=0&limit=30` | Paginated free catalog; optional `search`, `category`, `equipment` filters |
 | `GET /api/v1/catalog/exercises/:id` | Free exercise detail with stable relative media paths |
+| `GET /api/v1/catalog/exercises/:id/related` | Up to six exercise summaries ranked by shared target, muscle group, then body part. Matching equipment breaks ties within each group. |
 | `POST /api/v1/auth/signup` | Create unverified account with `{ "phone", "password" }` (12–128 characters) |
 | `POST /api/v1/auth/login` | Sign in with phone and password |
 | `POST /api/v1/auth/refresh` | Rotate refresh token with `{ "refreshToken" }` |
