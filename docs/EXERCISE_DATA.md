@@ -60,6 +60,7 @@ Do not add every field without validating use cases and taxonomy.
 - Equipment values should be normalized to enums plus optional descriptive detail.
 - Secondary muscle involvement should be defined consistently. Do not automatically treat all secondary muscles as full-volume sets.
 - Avoid embedding arbitrary AI prose in taxonomy fields.
+- Mobile exercise cards and guides use the Olympic icon pack for equipment, targets, and muscle groups. Filters use equipment icons and representative anatomy icons for body areas. Assets follow the app theme and are bundled with the app, so the icons also display for saved exercises. Persian labels stay visible and unknown catalog values use generic icons.
 
 ## AI enrichment workflow
 1. Admin selects exercise or batch.

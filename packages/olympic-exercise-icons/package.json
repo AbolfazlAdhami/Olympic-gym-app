@@ -1,0 +1,31 @@
+{
+  "name": "@gym-app/exercise-icons",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Original Olympic exercise taxonomy SVG assets and typed registry",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./native": "./src/native.tsx",
+    "./manifest.json": "./manifest.json",
+    "./svg/*": "./svg/*"
+  },
+  "peerDependencies": {
+    "react": "*",
+    "react-native-svg": "*"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-native-svg": {
+      "optional": true
+    }
+  },
+  "files": [
+    "src",
+    "svg",
+    "manifest.json",
+    "README.md"
+  ]
+}

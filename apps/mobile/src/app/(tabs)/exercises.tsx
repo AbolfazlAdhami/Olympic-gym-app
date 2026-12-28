@@ -5,9 +5,12 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { EQUIPMENT_VALUES, EXERCISE_CATEGORIES, exerciseSearchTerms, matchesExerciseSearch } from "@gym-app/shared";
+import type { ExerciseCategory } from "@gym-app/shared";
+import type { IconValue } from "@gym-app/exercise-icons";
 import { CatalogUnavailableError, listCatalogExercises, loadCatalogRelease, type CatalogListItem } from "../../features/exercises/catalog.api";
 import { exerciseDetailCache } from "../../features/exercises/exercise-detail-storage";
 import { getExerciseLabel } from "../../features/exercises/exercise-labels.fa";
+import { CatalogIcon, ExerciseCardMetadata } from "../../features/exercises/exercise-icons";
 import { resolveExerciseMediaAsset } from "../../features/exercises/exerciseMedia";
 import { useThemedStyles, type AppTheme } from "../../styles/useThemedStyles";
 
@@ -19,6 +22,18 @@ const filters = {
 type Filter = keyof typeof filters;
 type FilterValues = Record<Filter, string>;
 const emptyFilters: FilterValues = { category: "", equipment: "" };
+
+const bodyAreaIcons = new Map(Object.entries({
+  back: "lats", cardio: "cardiovascular system", chest: "pectorals", "lower arms": "forearms", "lower legs": "calves",
+  neck: "levator scapulae", shoulders: "delts", "upper arms": "biceps", "upper legs": "quads", waist: "abs",
+} satisfies Record<ExerciseCategory, IconValue<"target">>));
+
+function FilterIcon({ filter, value, color }: { filter: Filter; value: string; color: string }) {
+  if (filter === "equipment" && value) return <CatalogIcon category="equipment" value={value} size={24} />;
+  const target = bodyAreaIcons.get(value);
+  if (filter === "category" && target) return <CatalogIcon category="target" value={target} size={24} />;
+  return <Ionicons accessible={false} color={color} name={filter === "equipment" ? "barbell-outline" : "body-outline"} size={20} />;
+}
 
 interface ExerciseRow {
   exercise: CatalogListItem;
@@ -61,7 +76,7 @@ const ExerciseCard = memo(function ExerciseCard({ row }: { row: ExerciseRow }) {
       <View style={styles.cardCopy}>
         <Text style={styles.category}>{category}</Text>
         <Text numberOfLines={2} style={styles.cardTitle}>{exercise.name}</Text>
-        <Text style={styles.mutedText}>{target} · {equipment}</Text>
+        <ExerciseCardMetadata exercise={exercise} />
       </View>
       <Ionicons color={theme.colors.textSubtle} name="chevron-back" size={18} />
     </Pressable>
@@ -139,6 +154,7 @@ export default function ExercisesScreen() {
                 onPress={() => { Keyboard.dismiss(); setOpenFilter(filter); }}
                 style={[styles.filterButton, active && styles.filterActive]}
               >
+                <FilterIcon filter={filter} value={selected[filter]} color={theme.colors.primaryText} />
                 <Text style={[styles.filterText, active && styles.accentText]}>{label}</Text>
                 <Ionicons name="chevron-down" size={16} color={active ? theme.colors.primaryText : theme.colors.textMuted} />
               </Pressable>
@@ -182,7 +198,10 @@ export default function ExercisesScreen() {
                       onPress={() => selectFilter(value)}
                       style={[styles.option, active && styles.filterActive]}
                     >
-                      <Text style={[styles.filterText, active && styles.accentText]}>{label}</Text>
+                      <View style={styles.optionLabel}>
+                        <FilterIcon filter={openFilter} value={value} color={theme.colors.primaryText} />
+                        <Text style={[styles.filterText, active && styles.accentText]}>{label}</Text>
+                      </View>
                       {active ? <Ionicons color={theme.colors.primaryText} name="checkmark" size={19} /> : null}
                     </Pressable>
                   );
@@ -395,6 +414,7 @@ const createStyles = ({ colors, radius, spacing }: AppTheme) => StyleSheet.creat
   },
   sheetHeader: { direction: "ltr", flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", paddingVertical: spacing.xs },
   sheetOptions: { gap: spacing.xs, paddingBottom: spacing.md },
+  optionLabel: { flex: 1, flexDirection: "row-reverse", alignItems: "center", gap: spacing.xs },
   option: {
     direction: "ltr", flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", gap: spacing.sm,
     minHeight: 48, paddingHorizontal: spacing.md, paddingVertical: spacing.xs,

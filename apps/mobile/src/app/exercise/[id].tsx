@@ -6,6 +6,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CatalogUnavailableError, listRelatedExercises, type CatalogExercise, type CatalogListItem } from "../../features/exercises/catalog.api";
 import { getExerciseLabel } from "../../features/exercises/exercise-labels.fa";
+import { CatalogIcon, ExerciseCardMetadata } from "../../features/exercises/exercise-icons";
 import { exerciseDetailCache } from "../../features/exercises/exercise-detail-storage";
 import { resolveExerciseMediaAsset } from "../../features/exercises/exerciseMedia";
 import { useThemedStyles, type AppTheme } from "../../styles/useThemedStyles";
@@ -91,9 +92,9 @@ function ExerciseGuide({ detail, onRefresh }: { detail: ExerciseDetail; onRefres
   const source = mode === "animation" ? animation : photo;
   const mediaLabel = mode === "animation" ? "نمایش حرکت" : "تصویر ثابت";
   const facts = [
-    { label: "عضلهٔ هدف", value: getExerciseLabel("target", exercise.target), icon: "locate-outline" },
-    { label: "تجهیزات", value: getExerciseLabel("equipment", exercise.equipment), icon: "barbell-outline" },
-    { label: "بخش بدن", value: getExerciseLabel("body_part", exercise.bodyPart), icon: "body-outline" },
+    { label: "عضلهٔ هدف", value: getExerciseLabel("target", exercise.target), icon: <CatalogIcon category="target" value={exercise.target} size={32} /> },
+    { label: "تجهیزات", value: getExerciseLabel("equipment", exercise.equipment), icon: <CatalogIcon category="equipment" value={exercise.equipment} size={32} /> },
+    { label: "بخش بدن", value: getExerciseLabel("body_part", exercise.bodyPart), icon: <Ionicons accessible={false} name="body-outline" color={theme.colors.primaryText} size={24} /> },
   ] as const;
 
   return (
@@ -158,7 +159,7 @@ function ExerciseGuide({ detail, onRefresh }: { detail: ExerciseDetail; onRefres
       <View style={styles.factRow}>
         {facts.map(({ label, value, icon }) => (
           <View key={label} style={styles.fact}>
-            <Ionicons name={icon} color={theme.colors.primaryText} size={20} />
+            {icon}
             <View style={styles.rowCopy}>
               <Text style={styles.mutedText}>{label}</Text>
               <Text style={styles.itemTitle}>{value}</Text>
@@ -183,13 +184,21 @@ function ExerciseGuide({ detail, onRefresh }: { detail: ExerciseDetail; onRefres
 
       <View style={styles.section}>
         <Text accessibilityRole="header" style={styles.sectionTitle}>عضلات درگیر</Text>
-        <Text style={styles.mutedText}>{`عضلهٔ اصلی: ${getExerciseLabel("muscle", exercise.muscleGroup)}`}</Text>
+        <View style={styles.chips}>
+          <View style={styles.chip}>
+            <CatalogIcon category="muscleGroup" value={exercise.muscleGroup} size={26} />
+            <Text style={styles.chipText}>{`عضلهٔ اصلی: ${getExerciseLabel("muscle", exercise.muscleGroup)}`}</Text>
+          </View>
+        </View>
         {exercise.secondaryMuscles.length > 0 ? (
           <>
             <Text style={styles.mutedText}>عضلات کمکی</Text>
             <View style={styles.chips}>
               {[...new Set(exercise.secondaryMuscles)].map((muscle) => (
-                <Text key={muscle} style={styles.chip}>{getExerciseLabel("muscle", muscle)}</Text>
+                <View key={muscle} style={styles.chip}>
+                  <CatalogIcon category="secondaryMuscle" value={muscle} size={24} />
+                  <Text style={styles.chipText}>{getExerciseLabel("muscle", muscle)}</Text>
+                </View>
               ))}
             </View>
           </>
@@ -243,7 +252,7 @@ function RelatedExercises({ exercise, mediaBaseUrl }: { exercise: CatalogExercis
                 </View>
                 <View style={styles.rowCopy}>
                   <Text style={styles.itemTitle}>{item.name}</Text>
-                  <Text style={styles.mutedText}>{target} · {equipment}</Text>
+                  <ExerciseCardMetadata exercise={item} />
                 </View>
                 <Ionicons name="chevron-back" size={18} color={theme.colors.textSubtle} />
               </Pressable>
@@ -309,9 +318,12 @@ const createStyles = ({ colors, radius, spacing }: AppTheme) => StyleSheet.creat
   stepText: { flex: 1, color: colors.text, fontFamily: "Vazirmatn_400Regular", fontSize: 15, lineHeight: 26, textAlign: "right", writingDirection: "rtl" },
   chips: { direction: "ltr", flexDirection: "row-reverse", flexWrap: "wrap", gap: spacing.xs },
   chip: {
-    color: colors.text, backgroundColor: colors.surfaceRaised, borderRadius: radius.pill,
-    paddingHorizontal: spacing.md, paddingVertical: spacing.xs,
-    fontFamily: "Vazirmatn_500Medium", fontSize: 13, textAlign: "right", writingDirection: "rtl",
+    flexDirection: "row-reverse", alignItems: "center", gap: spacing.xs, maxWidth: "100%",
+    backgroundColor: colors.surfaceRaised, borderRadius: radius.pill,
+    paddingHorizontal: spacing.sm, paddingVertical: spacing.xxs,
+  },
+  chipText: {
+    flexShrink: 1, color: colors.text, fontFamily: "Vazirmatn_500Medium", fontSize: 13, textAlign: "right", writingDirection: "rtl",
   },
   relatedList: { gap: spacing.xs },
   relatedRow: {

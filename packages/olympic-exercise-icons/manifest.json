@@ -1,0 +1,705 @@
+{
+  "schemaVersion": 1,
+  "name": "Olympic Exercise Icons",
+  "viewBox": "0 0 64 64",
+  "themes": {
+    "light": {
+      "ink": "#344054",
+      "soft": "#E7EBF0",
+      "detail": "#A5AFBD",
+      "accent": "#FF7A30",
+      "edge": "#A83D08",
+      "muted": "#CBD3DE",
+      "empty": "#FFFFFF"
+    },
+    "dark": {
+      "ink": "#D9E1EA",
+      "soft": "#36404E",
+      "detail": "#717F91",
+      "accent": "#FF7A30",
+      "edge": "#FFC3A0",
+      "muted": "#4C5869",
+      "empty": "#202224"
+    }
+  },
+  "maps": {
+    "equipment": {
+      "assisted": "equipment/assisted",
+      "band": "equipment/band",
+      "barbell": "equipment/barbell",
+      "body weight": "equipment/body-weight",
+      "bosu ball": "equipment/bosu-ball",
+      "cable": "equipment/cable",
+      "dumbbell": "equipment/dumbbell",
+      "elliptical machine": "equipment/elliptical-machine",
+      "ez barbell": "equipment/ez-barbell",
+      "hammer": "equipment/hammer",
+      "kettlebell": "equipment/kettlebell",
+      "leverage machine": "equipment/leverage-machine",
+      "medicine ball": "equipment/medicine-ball",
+      "olympic barbell": "equipment/olympic-barbell",
+      "resistance band": "equipment/resistance-band",
+      "roller": "equipment/roller",
+      "rope": "equipment/rope",
+      "skierg machine": "equipment/skierg-machine",
+      "sled machine": "equipment/sled-machine",
+      "smith machine": "equipment/smith-machine",
+      "stability ball": "equipment/stability-ball",
+      "stationary bike": "equipment/stationary-bike",
+      "stepmill machine": "equipment/stepmill-machine",
+      "tire": "equipment/tire",
+      "trap bar": "equipment/trap-bar",
+      "upper body ergometer": "equipment/upper-body-ergometer",
+      "weighted": "equipment/weighted",
+      "wheel roller": "equipment/wheel-roller"
+    },
+    "muscleGroup": {
+      "abdominals": "anatomy/abdominals",
+      "ankle stabilizers": "anatomy/ankle-stabilizers",
+      "ankles": "anatomy/ankles",
+      "biceps": "anatomy/biceps",
+      "calves": "anatomy/calves",
+      "chest": "anatomy/chest",
+      "core": "anatomy/core",
+      "deltoids": "anatomy/deltoids",
+      "forearms": "anatomy/forearms",
+      "glutes": "anatomy/glutes",
+      "hamstrings": "anatomy/hamstrings",
+      "hands": "anatomy/hands",
+      "hip flexors": "anatomy/hip-flexors",
+      "latissimus dorsi": "anatomy/lats",
+      "lats": "anatomy/lats",
+      "lower back": "anatomy/lower-back",
+      "obliques": "anatomy/obliques",
+      "quadriceps": "anatomy/quadriceps",
+      "rhomboids": "anatomy/rhomboids",
+      "rotator cuff": "anatomy/rotator-cuff",
+      "shoulders": "anatomy/deltoids",
+      "soleus": "anatomy/soleus",
+      "trapezius": "anatomy/trapezius",
+      "traps": "anatomy/trapezius",
+      "triceps": "anatomy/triceps",
+      "upper back": "anatomy/upper-back",
+      "wrist extensors": "anatomy/wrist-extensors",
+      "wrist flexors": "anatomy/wrist-flexors",
+      "wrists": "anatomy/wrists"
+    },
+    "target": {
+      "abductors": "anatomy/abductors",
+      "abs": "anatomy/abdominals",
+      "adductors": "anatomy/adductors",
+      "biceps": "anatomy/biceps",
+      "calves": "anatomy/calves",
+      "cardiovascular system": "anatomy/cardiovascular-system",
+      "delts": "anatomy/deltoids",
+      "forearms": "anatomy/forearms",
+      "glutes": "anatomy/glutes",
+      "hamstrings": "anatomy/hamstrings",
+      "lats": "anatomy/lats",
+      "levator scapulae": "anatomy/levator-scapulae",
+      "pectorals": "anatomy/chest",
+      "quads": "anatomy/quadriceps",
+      "serratus anterior": "anatomy/serratus-anterior",
+      "spine": "anatomy/spine",
+      "traps": "anatomy/trapezius",
+      "triceps": "anatomy/triceps",
+      "upper back": "anatomy/upper-back"
+    },
+    "secondaryMuscle": {
+      "abdominals": "anatomy/abdominals",
+      "ankle stabilizers": "anatomy/ankle-stabilizers",
+      "ankles": "anatomy/ankles",
+      "back": "anatomy/back",
+      "biceps": "anatomy/biceps",
+      "brachialis": "anatomy/brachialis",
+      "calves": "anatomy/calves",
+      "chest": "anatomy/chest",
+      "core": "anatomy/core",
+      "deltoids": "anatomy/deltoids",
+      "feet": "anatomy/feet",
+      "forearms": "anatomy/forearms",
+      "glutes": "anatomy/glutes",
+      "grip muscles": "anatomy/grip-muscles",
+      "groin": "anatomy/groin",
+      "hamstrings": "anatomy/hamstrings",
+      "hands": "anatomy/hands",
+      "hip flexors": "anatomy/hip-flexors",
+      "inner thighs": "anatomy/inner-thighs",
+      "latissimus dorsi": "anatomy/lats",
+      "lats": "anatomy/lats",
+      "lower abs": "anatomy/lower-abs",
+      "lower back": "anatomy/lower-back",
+      "obliques": "anatomy/obliques",
+      "quadriceps": "anatomy/quadriceps",
+      "rear deltoids": "anatomy/rear-deltoids",
+      "rhomboids": "anatomy/rhomboids",
+      "rotator cuff": "anatomy/rotator-cuff",
+      "shins": "anatomy/shins",
+      "shoulders": "anatomy/deltoids",
+      "soleus": "anatomy/soleus",
+      "sternocleidomastoid": "anatomy/sternocleidomastoid",
+      "trapezius": "anatomy/trapezius",
+      "traps": "anatomy/trapezius",
+      "triceps": "anatomy/triceps",
+      "upper back": "anatomy/upper-back",
+      "upper chest": "anatomy/upper-chest",
+      "wrist extensors": "anatomy/wrist-extensors",
+      "wrist flexors": "anatomy/wrist-flexors",
+      "wrists": "anatomy/wrists"
+    }
+  },
+  "labelsFa": {
+    "equipment": {
+      "assisted": "دستگاه کمکی",
+      "band": "کش حلقه‌ای",
+      "barbell": "هالتر",
+      "body weight": "وزن بدن",
+      "bosu ball": "توپ بوسو",
+      "cable": "سیم‌کش",
+      "dumbbell": "دمبل",
+      "elliptical machine": "الپتیکال",
+      "ez barbell": "هالتر EZ",
+      "hammer": "چکش",
+      "kettlebell": "کتل‌بل",
+      "leverage machine": "دستگاه اهرمی",
+      "medicine ball": "مدیسن‌بال",
+      "olympic barbell": "هالتر المپیکی",
+      "resistance band": "کش مقاومتی",
+      "roller": "فوم رولر",
+      "rope": "طناب",
+      "skierg machine": "اسکی‌ارگ",
+      "sled machine": "سورتمه",
+      "smith machine": "اسمیت",
+      "stability ball": "توپ تعادل",
+      "stationary bike": "دوچرخه ثابت",
+      "stepmill machine": "پله‌نورد",
+      "tire": "لاستیک",
+      "trap bar": "هالتر ترپ",
+      "upper body ergometer": "ارگومتر دست",
+      "weighted": "وزنه‌دار",
+      "wheel roller": "چرخ شکم"
+    },
+    "muscleGroup": {
+      "abdominals": "راست شکمی",
+      "ankle stabilizers": "ثبات‌دهنده مچ پا",
+      "ankles": "مچ پا",
+      "biceps": "جلو بازو",
+      "calves": "ساق پا",
+      "chest": "سینه",
+      "core": "میان‌تنه",
+      "deltoids": "سرشانه",
+      "forearms": "ساعد",
+      "glutes": "باسن",
+      "hamstrings": "پشت ران",
+      "hands": "دست‌ها",
+      "hip flexors": "خم‌کننده ران",
+      "latissimus dorsi": "زیربغل",
+      "lats": "زیربغل",
+      "lower back": "پایین کمر",
+      "obliques": "مورب شکمی",
+      "quadriceps": "چهارسر ران",
+      "rhomboids": "عضلات لوزی",
+      "rotator cuff": "چرخاننده شانه",
+      "shoulders": "سرشانه",
+      "soleus": "نعلی ساق",
+      "trapezius": "ذوزنقه‌ای",
+      "traps": "ذوزنقه‌ای",
+      "triceps": "پشت بازو",
+      "upper back": "بالای پشت",
+      "wrist extensors": "بازکننده مچ دست",
+      "wrist flexors": "خم‌کننده مچ دست",
+      "wrists": "مچ دست"
+    },
+    "target": {
+      "abductors": "دورکننده ران",
+      "abs": "راست شکمی",
+      "adductors": "نزدیک‌کننده ران",
+      "biceps": "جلو بازو",
+      "calves": "ساق پا",
+      "cardiovascular system": "قلبی عروقی",
+      "delts": "سرشانه",
+      "forearms": "ساعد",
+      "glutes": "باسن",
+      "hamstrings": "پشت ران",
+      "lats": "زیربغل",
+      "levator scapulae": "بالابرنده کتف",
+      "pectorals": "سینه",
+      "quads": "چهارسر ران",
+      "serratus anterior": "دندانه‌ای قدامی",
+      "spine": "ستون فقرات",
+      "traps": "ذوزنقه‌ای",
+      "triceps": "پشت بازو",
+      "upper back": "بالای پشت"
+    },
+    "secondaryMuscle": {
+      "abdominals": "راست شکمی",
+      "ankle stabilizers": "ثبات‌دهنده مچ پا",
+      "ankles": "مچ پا",
+      "back": "پشت",
+      "biceps": "جلو بازو",
+      "brachialis": "بازویی",
+      "calves": "ساق پا",
+      "chest": "سینه",
+      "core": "میان‌تنه",
+      "deltoids": "سرشانه",
+      "feet": "پاها",
+      "forearms": "ساعد",
+      "glutes": "باسن",
+      "grip muscles": "عضلات گرفتن",
+      "groin": "کشاله ران",
+      "hamstrings": "پشت ران",
+      "hands": "دست‌ها",
+      "hip flexors": "خم‌کننده ران",
+      "inner thighs": "داخل ران",
+      "latissimus dorsi": "زیربغل",
+      "lats": "زیربغل",
+      "lower abs": "پایین شکم",
+      "lower back": "پایین کمر",
+      "obliques": "مورب شکمی",
+      "quadriceps": "چهارسر ران",
+      "rear deltoids": "سرشانه پشتی",
+      "rhomboids": "عضلات لوزی",
+      "rotator cuff": "چرخاننده شانه",
+      "shins": "جلوی ساق",
+      "shoulders": "سرشانه",
+      "soleus": "نعلی ساق",
+      "sternocleidomastoid": "عضله گردن",
+      "trapezius": "ذوزنقه‌ای",
+      "traps": "ذوزنقه‌ای",
+      "triceps": "پشت بازو",
+      "upper back": "بالای پشت",
+      "upper chest": "بالاسینه",
+      "wrist extensors": "بازکننده مچ دست",
+      "wrist flexors": "خم‌کننده مچ دست",
+      "wrists": "مچ دست"
+    }
+  },
+  "icons": {
+    "equipment/assisted": {
+      "light": "svg/light/equipment/assisted.svg",
+      "dark": "svg/dark/equipment/assisted.svg",
+      "appearance": "symbol",
+      "labelFa": "دستگاه کمکی"
+    },
+    "equipment/band": {
+      "light": "svg/light/equipment/band.svg",
+      "dark": "svg/dark/equipment/band.svg",
+      "appearance": "symbol",
+      "labelFa": "کش حلقه‌ای"
+    },
+    "equipment/barbell": {
+      "light": "svg/light/equipment/barbell.svg",
+      "dark": "svg/dark/equipment/barbell.svg",
+      "appearance": "symbol",
+      "labelFa": "هالتر"
+    },
+    "equipment/body-weight": {
+      "light": "svg/light/equipment/body-weight.svg",
+      "dark": "svg/dark/equipment/body-weight.svg",
+      "appearance": "symbol",
+      "labelFa": "وزن بدن"
+    },
+    "equipment/bosu-ball": {
+      "light": "svg/light/equipment/bosu-ball.svg",
+      "dark": "svg/dark/equipment/bosu-ball.svg",
+      "appearance": "symbol",
+      "labelFa": "توپ بوسو"
+    },
+    "equipment/cable": {
+      "light": "svg/light/equipment/cable.svg",
+      "dark": "svg/dark/equipment/cable.svg",
+      "appearance": "symbol",
+      "labelFa": "سیم‌کش"
+    },
+    "equipment/dumbbell": {
+      "light": "svg/light/equipment/dumbbell.svg",
+      "dark": "svg/dark/equipment/dumbbell.svg",
+      "appearance": "symbol",
+      "labelFa": "دمبل"
+    },
+    "equipment/elliptical-machine": {
+      "light": "svg/light/equipment/elliptical-machine.svg",
+      "dark": "svg/dark/equipment/elliptical-machine.svg",
+      "appearance": "symbol",
+      "labelFa": "الپتیکال"
+    },
+    "equipment/ez-barbell": {
+      "light": "svg/light/equipment/ez-barbell.svg",
+      "dark": "svg/dark/equipment/ez-barbell.svg",
+      "appearance": "symbol",
+      "labelFa": "هالتر EZ"
+    },
+    "equipment/hammer": {
+      "light": "svg/light/equipment/hammer.svg",
+      "dark": "svg/dark/equipment/hammer.svg",
+      "appearance": "symbol",
+      "labelFa": "چکش"
+    },
+    "equipment/kettlebell": {
+      "light": "svg/light/equipment/kettlebell.svg",
+      "dark": "svg/dark/equipment/kettlebell.svg",
+      "appearance": "symbol",
+      "labelFa": "کتل‌بل"
+    },
+    "equipment/leverage-machine": {
+      "light": "svg/light/equipment/leverage-machine.svg",
+      "dark": "svg/dark/equipment/leverage-machine.svg",
+      "appearance": "symbol",
+      "labelFa": "دستگاه اهرمی"
+    },
+    "equipment/medicine-ball": {
+      "light": "svg/light/equipment/medicine-ball.svg",
+      "dark": "svg/dark/equipment/medicine-ball.svg",
+      "appearance": "symbol",
+      "labelFa": "مدیسن‌بال"
+    },
+    "equipment/olympic-barbell": {
+      "light": "svg/light/equipment/olympic-barbell.svg",
+      "dark": "svg/dark/equipment/olympic-barbell.svg",
+      "appearance": "symbol",
+      "labelFa": "هالتر المپیکی"
+    },
+    "equipment/resistance-band": {
+      "light": "svg/light/equipment/resistance-band.svg",
+      "dark": "svg/dark/equipment/resistance-band.svg",
+      "appearance": "symbol",
+      "labelFa": "کش مقاومتی"
+    },
+    "equipment/roller": {
+      "light": "svg/light/equipment/roller.svg",
+      "dark": "svg/dark/equipment/roller.svg",
+      "appearance": "symbol",
+      "labelFa": "فوم رولر"
+    },
+    "equipment/rope": {
+      "light": "svg/light/equipment/rope.svg",
+      "dark": "svg/dark/equipment/rope.svg",
+      "appearance": "symbol",
+      "labelFa": "طناب"
+    },
+    "equipment/skierg-machine": {
+      "light": "svg/light/equipment/skierg-machine.svg",
+      "dark": "svg/dark/equipment/skierg-machine.svg",
+      "appearance": "symbol",
+      "labelFa": "اسکی‌ارگ"
+    },
+    "equipment/sled-machine": {
+      "light": "svg/light/equipment/sled-machine.svg",
+      "dark": "svg/dark/equipment/sled-machine.svg",
+      "appearance": "symbol",
+      "labelFa": "سورتمه"
+    },
+    "equipment/smith-machine": {
+      "light": "svg/light/equipment/smith-machine.svg",
+      "dark": "svg/dark/equipment/smith-machine.svg",
+      "appearance": "symbol",
+      "labelFa": "اسمیت"
+    },
+    "equipment/stability-ball": {
+      "light": "svg/light/equipment/stability-ball.svg",
+      "dark": "svg/dark/equipment/stability-ball.svg",
+      "appearance": "symbol",
+      "labelFa": "توپ تعادل"
+    },
+    "equipment/stationary-bike": {
+      "light": "svg/light/equipment/stationary-bike.svg",
+      "dark": "svg/dark/equipment/stationary-bike.svg",
+      "appearance": "symbol",
+      "labelFa": "دوچرخه ثابت"
+    },
+    "equipment/stepmill-machine": {
+      "light": "svg/light/equipment/stepmill-machine.svg",
+      "dark": "svg/dark/equipment/stepmill-machine.svg",
+      "appearance": "symbol",
+      "labelFa": "پله‌نورد"
+    },
+    "equipment/tire": {
+      "light": "svg/light/equipment/tire.svg",
+      "dark": "svg/dark/equipment/tire.svg",
+      "appearance": "symbol",
+      "labelFa": "لاستیک"
+    },
+    "equipment/trap-bar": {
+      "light": "svg/light/equipment/trap-bar.svg",
+      "dark": "svg/dark/equipment/trap-bar.svg",
+      "appearance": "symbol",
+      "labelFa": "هالتر ترپ"
+    },
+    "equipment/upper-body-ergometer": {
+      "light": "svg/light/equipment/upper-body-ergometer.svg",
+      "dark": "svg/dark/equipment/upper-body-ergometer.svg",
+      "appearance": "symbol",
+      "labelFa": "ارگومتر دست"
+    },
+    "equipment/weighted": {
+      "light": "svg/light/equipment/weighted.svg",
+      "dark": "svg/dark/equipment/weighted.svg",
+      "appearance": "symbol",
+      "labelFa": "وزنه‌دار"
+    },
+    "equipment/wheel-roller": {
+      "light": "svg/light/equipment/wheel-roller.svg",
+      "dark": "svg/dark/equipment/wheel-roller.svg",
+      "appearance": "symbol",
+      "labelFa": "چرخ شکم"
+    },
+    "anatomy/abdominals": {
+      "light": "svg/light/anatomy/abdominals.svg",
+      "dark": "svg/dark/anatomy/abdominals.svg",
+      "appearance": "front",
+      "labelFa": "راست شکمی"
+    },
+    "anatomy/lower-abs": {
+      "light": "svg/light/anatomy/lower-abs.svg",
+      "dark": "svg/dark/anatomy/lower-abs.svg",
+      "appearance": "front",
+      "labelFa": "پایین شکم"
+    },
+    "anatomy/ankle-stabilizers": {
+      "light": "svg/light/anatomy/ankle-stabilizers.svg",
+      "dark": "svg/dark/anatomy/ankle-stabilizers.svg",
+      "appearance": "front",
+      "labelFa": "ثبات‌دهنده مچ پا"
+    },
+    "anatomy/ankles": {
+      "light": "svg/light/anatomy/ankles.svg",
+      "dark": "svg/dark/anatomy/ankles.svg",
+      "appearance": "front",
+      "labelFa": "مچ پا"
+    },
+    "anatomy/feet": {
+      "light": "svg/light/anatomy/feet.svg",
+      "dark": "svg/dark/anatomy/feet.svg",
+      "appearance": "front",
+      "labelFa": "پاها"
+    },
+    "anatomy/biceps": {
+      "light": "svg/light/anatomy/biceps.svg",
+      "dark": "svg/dark/anatomy/biceps.svg",
+      "appearance": "front",
+      "labelFa": "جلو بازو"
+    },
+    "anatomy/brachialis": {
+      "light": "svg/light/anatomy/brachialis.svg",
+      "dark": "svg/dark/anatomy/brachialis.svg",
+      "appearance": "front",
+      "labelFa": "بازویی"
+    },
+    "anatomy/calves": {
+      "light": "svg/light/anatomy/calves.svg",
+      "dark": "svg/dark/anatomy/calves.svg",
+      "appearance": "back",
+      "labelFa": "ساق پا"
+    },
+    "anatomy/soleus": {
+      "light": "svg/light/anatomy/soleus.svg",
+      "dark": "svg/dark/anatomy/soleus.svg",
+      "appearance": "back",
+      "labelFa": "نعلی ساق"
+    },
+    "anatomy/chest": {
+      "light": "svg/light/anatomy/chest.svg",
+      "dark": "svg/dark/anatomy/chest.svg",
+      "appearance": "front",
+      "labelFa": "سینه"
+    },
+    "anatomy/upper-chest": {
+      "light": "svg/light/anatomy/upper-chest.svg",
+      "dark": "svg/dark/anatomy/upper-chest.svg",
+      "appearance": "front",
+      "labelFa": "بالاسینه"
+    },
+    "anatomy/core": {
+      "light": "svg/light/anatomy/core.svg",
+      "dark": "svg/dark/anatomy/core.svg",
+      "appearance": "front",
+      "labelFa": "میان‌تنه"
+    },
+    "anatomy/deltoids": {
+      "light": "svg/light/anatomy/deltoids.svg",
+      "dark": "svg/dark/anatomy/deltoids.svg",
+      "appearance": "front",
+      "labelFa": "سرشانه"
+    },
+    "anatomy/rear-deltoids": {
+      "light": "svg/light/anatomy/rear-deltoids.svg",
+      "dark": "svg/dark/anatomy/rear-deltoids.svg",
+      "appearance": "back",
+      "labelFa": "سرشانه پشتی"
+    },
+    "anatomy/forearms": {
+      "light": "svg/light/anatomy/forearms.svg",
+      "dark": "svg/dark/anatomy/forearms.svg",
+      "appearance": "front",
+      "labelFa": "ساعد"
+    },
+    "anatomy/wrist-flexors": {
+      "light": "svg/light/anatomy/wrist-flexors.svg",
+      "dark": "svg/dark/anatomy/wrist-flexors.svg",
+      "appearance": "front",
+      "labelFa": "خم‌کننده مچ دست"
+    },
+    "anatomy/wrist-extensors": {
+      "light": "svg/light/anatomy/wrist-extensors.svg",
+      "dark": "svg/dark/anatomy/wrist-extensors.svg",
+      "appearance": "back",
+      "labelFa": "بازکننده مچ دست"
+    },
+    "anatomy/wrists": {
+      "light": "svg/light/anatomy/wrists.svg",
+      "dark": "svg/dark/anatomy/wrists.svg",
+      "appearance": "front",
+      "labelFa": "مچ دست"
+    },
+    "anatomy/hands": {
+      "light": "svg/light/anatomy/hands.svg",
+      "dark": "svg/dark/anatomy/hands.svg",
+      "appearance": "front",
+      "labelFa": "دست‌ها"
+    },
+    "anatomy/grip-muscles": {
+      "light": "svg/light/anatomy/grip-muscles.svg",
+      "dark": "svg/dark/anatomy/grip-muscles.svg",
+      "appearance": "front",
+      "labelFa": "عضلات گرفتن"
+    },
+    "anatomy/glutes": {
+      "light": "svg/light/anatomy/glutes.svg",
+      "dark": "svg/dark/anatomy/glutes.svg",
+      "appearance": "back",
+      "labelFa": "باسن"
+    },
+    "anatomy/hamstrings": {
+      "light": "svg/light/anatomy/hamstrings.svg",
+      "dark": "svg/dark/anatomy/hamstrings.svg",
+      "appearance": "back",
+      "labelFa": "پشت ران"
+    },
+    "anatomy/hip-flexors": {
+      "light": "svg/light/anatomy/hip-flexors.svg",
+      "dark": "svg/dark/anatomy/hip-flexors.svg",
+      "appearance": "front",
+      "labelFa": "خم‌کننده ران"
+    },
+    "anatomy/lats": {
+      "light": "svg/light/anatomy/lats.svg",
+      "dark": "svg/dark/anatomy/lats.svg",
+      "appearance": "back",
+      "labelFa": "زیربغل"
+    },
+    "anatomy/lower-back": {
+      "light": "svg/light/anatomy/lower-back.svg",
+      "dark": "svg/dark/anatomy/lower-back.svg",
+      "appearance": "back",
+      "labelFa": "پایین کمر"
+    },
+    "anatomy/back": {
+      "light": "svg/light/anatomy/back.svg",
+      "dark": "svg/dark/anatomy/back.svg",
+      "appearance": "back",
+      "labelFa": "پشت"
+    },
+    "anatomy/obliques": {
+      "light": "svg/light/anatomy/obliques.svg",
+      "dark": "svg/dark/anatomy/obliques.svg",
+      "appearance": "front",
+      "labelFa": "مورب شکمی"
+    },
+    "anatomy/quadriceps": {
+      "light": "svg/light/anatomy/quadriceps.svg",
+      "dark": "svg/dark/anatomy/quadriceps.svg",
+      "appearance": "front",
+      "labelFa": "چهارسر ران"
+    },
+    "anatomy/rhomboids": {
+      "light": "svg/light/anatomy/rhomboids.svg",
+      "dark": "svg/dark/anatomy/rhomboids.svg",
+      "appearance": "back",
+      "labelFa": "عضلات لوزی"
+    },
+    "anatomy/rotator-cuff": {
+      "light": "svg/light/anatomy/rotator-cuff.svg",
+      "dark": "svg/dark/anatomy/rotator-cuff.svg",
+      "appearance": "back",
+      "labelFa": "چرخاننده شانه"
+    },
+    "anatomy/trapezius": {
+      "light": "svg/light/anatomy/trapezius.svg",
+      "dark": "svg/dark/anatomy/trapezius.svg",
+      "appearance": "back",
+      "labelFa": "ذوزنقه‌ای"
+    },
+    "anatomy/triceps": {
+      "light": "svg/light/anatomy/triceps.svg",
+      "dark": "svg/dark/anatomy/triceps.svg",
+      "appearance": "back",
+      "labelFa": "پشت بازو"
+    },
+    "anatomy/upper-back": {
+      "light": "svg/light/anatomy/upper-back.svg",
+      "dark": "svg/dark/anatomy/upper-back.svg",
+      "appearance": "back",
+      "labelFa": "بالای پشت"
+    },
+    "anatomy/abductors": {
+      "light": "svg/light/anatomy/abductors.svg",
+      "dark": "svg/dark/anatomy/abductors.svg",
+      "appearance": "front",
+      "labelFa": "دورکننده ران"
+    },
+    "anatomy/adductors": {
+      "light": "svg/light/anatomy/adductors.svg",
+      "dark": "svg/dark/anatomy/adductors.svg",
+      "appearance": "front",
+      "labelFa": "نزدیک‌کننده ران"
+    },
+    "anatomy/inner-thighs": {
+      "light": "svg/light/anatomy/inner-thighs.svg",
+      "dark": "svg/dark/anatomy/inner-thighs.svg",
+      "appearance": "front",
+      "labelFa": "داخل ران"
+    },
+    "anatomy/groin": {
+      "light": "svg/light/anatomy/groin.svg",
+      "dark": "svg/dark/anatomy/groin.svg",
+      "appearance": "front",
+      "labelFa": "کشاله ران"
+    },
+    "anatomy/levator-scapulae": {
+      "light": "svg/light/anatomy/levator-scapulae.svg",
+      "dark": "svg/dark/anatomy/levator-scapulae.svg",
+      "appearance": "back",
+      "labelFa": "بالابرنده کتف"
+    },
+    "anatomy/serratus-anterior": {
+      "light": "svg/light/anatomy/serratus-anterior.svg",
+      "dark": "svg/dark/anatomy/serratus-anterior.svg",
+      "appearance": "front",
+      "labelFa": "دندانه‌ای قدامی"
+    },
+    "anatomy/spine": {
+      "light": "svg/light/anatomy/spine.svg",
+      "dark": "svg/dark/anatomy/spine.svg",
+      "appearance": "back",
+      "labelFa": "ستون فقرات"
+    },
+    "anatomy/shins": {
+      "light": "svg/light/anatomy/shins.svg",
+      "dark": "svg/dark/anatomy/shins.svg",
+      "appearance": "front",
+      "labelFa": "جلوی ساق"
+    },
+    "anatomy/sternocleidomastoid": {
+      "light": "svg/light/anatomy/sternocleidomastoid.svg",
+      "dark": "svg/dark/anatomy/sternocleidomastoid.svg",
+      "appearance": "front",
+      "labelFa": "عضله گردن"
+    },
+    "anatomy/cardiovascular-system": {
+      "light": "svg/light/anatomy/cardiovascular-system.svg",
+      "dark": "svg/dark/anatomy/cardiovascular-system.svg",
+      "appearance": "symbol",
+      "labelFa": "قلبی عروقی"
+    }
+  }
+}
