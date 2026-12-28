@@ -19,12 +19,16 @@ export class StaffController {
   @Post("signup")
   @HttpCode(204)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
-  signup(@Body() input: StaffSignupDto) { return this.staff.signup(input); }
+  signup(@Body() input: StaffSignupDto) {
+    return this.staff.signup(input);
+  }
 
   @Post("login")
   @HttpCode(200)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
-  login(@Body() input: LoginDto) { return this.staff.login(input.phone, input.password); }
+  login(@Body() input: LoginDto) {
+    return this.staff.login(input.phone, input.password);
+  }
 
   @Get("me")
   @UseGuards(SessionGuard)
