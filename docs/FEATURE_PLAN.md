@@ -12,7 +12,7 @@ The repository's media source is about **125 MB of GIFs** and **11 MB of images*
 
 | Access | Proposed features | Account required? |
 | --- | --- | --- |
-| Free in V1 | Browse, search and filter exercises, read Persian details and view images/GIFs. Manage the account. | Signed-in account |
+| Free in V1 | Search exercises by name or ID, combine body-area and equipment filters, open Persian guides and view images/GIFs. Manage the account. | Signed-in account |
 | Planned free | Generate one AI-assisted training program, preview it and access the saved program. Manage the subscription. | Signed-in, phone-verified account |
 | Premium | New programs after the first one; workout/weight logging and sync; sleep/food habits, nutrition, progress and ongoing AI coaching as each feature ships | Signed-in, phone-verified account with an active server-verified entitlement |
 
@@ -37,14 +37,16 @@ Count the free allowance on the API per verified account, not per device or app 
 ## Proposed rollout journey
 
 1. An existing user updates the app without losing local favorites or access to the exercise library. The smaller build fetches the published catalog and temporarily loads media from a pinned GitHub release. Recently viewed exercises stay in a bounded cache; the first view of an uncached exercise requires internet.
-2. The user signs up or signs in with a phone number and password, then immediately enters the free exercise library. Production SMS verification follows in a later release.
+2. The user can reach the home screen after onboarding, preview upcoming features, and sign up or sign in with a phone number and password. The signed-in home links to the free exercise library and account settings. Production SMS verification follows in a later release.
 3. The user enters fitness data and requests the free program. A server-side AI provider proposes and explains it. Deterministic rules validate schedule, workload and every catalog ID before the user reviews and activates it.
 4. A Myket subscription unlocks subsequent programs. Later releases add premium offline workout/weight logging and safe sync, followed by sleep/food habits and progress.
 5. Once the records and evaluations are reliable, the AI coach can explain or suggest changes with consent and user review.
 
+Home previews cover creating and saving training programs, Myket plans and payments, nutrition, habits, and progress. Each preview is labeled as in development. Program generation and saving, subscription purchases, and tracking are scheduled in the roadmap milestones.
+
 ## Boundaries and data ownership
 
-- A versioned published exercise catalog is the canonical source of exercise identity, independent of media host. Programs and workout logs reference stable published IDs; no invented IDs are accepted. The app caches recently viewed metadata/media and shows an offline message for uncached content.
+- A versioned published exercise catalog is the canonical source of exercise identity, independent of media host. Programs and workout logs reference stable published IDs; no invented IDs are accepted. While signed in, users can search and filter up to 20 recently viewed exercise guides when the catalog is unavailable. The image cache handles previously viewed photos and GIFs.
 - Temporarily use direct, commit-pinned public GitHub media files if device/network checks pass; later switch the base URL to HTTPS VPS storage. A release manifest records schema version, file paths, sizes and checksums; missing files block publication. Measure network use, app size and recovery before removing bundled media.
 - PostgreSQL on the NestJS API owns account, entitlement, fitness profile, program, habit, workout and nutrition records. SQLite keeps offline cache and workout outbox on the device. Define sync and conflict rules before enabling cross-device edits.
 - Myket starts purchase flow on Android; the backend verifies store purchase status, records account-scoped entitlement and checks it on every premium API operation. A separate account-scoped free-program allowance is checked atomically. The free catalog does not depend on a client subscription flag. The [official Myket React Native sample](https://github.com/myketstore/billing-sample-reactnative) is an integration reference to recheck at implementation time.

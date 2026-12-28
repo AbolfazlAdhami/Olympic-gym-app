@@ -21,7 +21,7 @@ export default function OnboardingScreen() {
   const [theme, styles] = useThemedStyles(createStyles);
   const { width, height } = useWindowDimensions();
   const [page, setPage] = useState(0);
-  const [pendingRoute, setPendingRoute] = useState<"/login" | "/register" | null>(null);
+  const [pendingRoute, setPendingRoute] = useState<"/login" | "/" | null>(null);
   const [error, setError] = useState("");
   const slider = useRef<FlatList<(typeof slides)[number]>>(null);
   const viewability = useRef({ itemVisiblePercentThreshold: 75 });
@@ -33,7 +33,7 @@ export default function OnboardingScreen() {
   const artworkHeight = Math.max(175, Math.min(285, height * 0.35));
   const isLastSlide = page === slides.length - 1;
 
-  async function proceed(path: "/login" | "/register") {
+  async function proceed(path: "/login" | "/") {
     if (pendingRoute) return;
     setPendingRoute(path);
     setError("");
@@ -109,15 +109,15 @@ export default function OnboardingScreen() {
           </View>
           <View style={styles.actions}>
             <View style={styles.primaryAction}>
-              <Button size="lg" icon={ArrowLeft} loading={pendingRoute === "/register"} disabled={!!pendingRoute} onPress={isLastSlide ? () => void proceed("/register") : () => goToSlide(page + 1)}>
-                {isLastSlide ? "ساخت حساب" : "بعدی"}
+              <Button size="lg" icon={ArrowLeft} loading={pendingRoute === "/"} disabled={!!pendingRoute} onPress={isLastSlide ? () => void proceed("/") : () => goToSlide(page + 1)}>
+                {isLastSlide ? "رفتن به خانه" : "بعدی"}
               </Button>
             </View>
             <Button size="icon" variant="outline" icon={ArrowRight} accessibilityLabel="اسلاید قبلی" disabled={!!pendingRoute || page === 0} onPress={() => goToSlide(page - 1)} />
           </View>
           {!isLastSlide && (
-            <Button variant="ghost" disabled={!!pendingRoute} onPress={() => void proceed("/register")} textStyle={styles.skip}>
-              رفتن به ثبت‌نام
+            <Button variant="ghost" disabled={!!pendingRoute} onPress={() => void proceed("/")} textStyle={styles.skip}>
+              رفتن به خانه
             </Button>
           )}
           {error ? (

@@ -4,6 +4,7 @@ import * as SecureStore from "expo-secure-store";
 import { Redirect } from "expo-router";
 import { canEnterApp } from "../features/account/account-access";
 import { loadAccount } from "../features/account/account.slice";
+import { HomeDashboard } from "../features/discover/home-dashboard";
 import { useAppDispatch, useAppSelector } from "../store";
 
 export default function EntryScreen() {
@@ -40,5 +41,5 @@ export default function EntryScreen() {
       </View>
     );
   if (canEnterApp(account)) return <Redirect href="/(tabs)" />;
-  return <Redirect href={seen ? "/login" : "/onboarding"} />;
+  return seen ? <HomeDashboard signedIn={false} /> : <Redirect href="/onboarding" />;
 }

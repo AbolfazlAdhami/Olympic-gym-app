@@ -49,6 +49,22 @@ If `request.failed` reports `stage: network` and no HTTP status appears, start t
 
 `npm run dev:api` compiles once at startup. After changing API routes, restart the running process and check `GET /api/v1/catalog/exercises/0001/related`. If an older process returns 404 for this route, the mobile app selects up to six suggestions from the first page of the exercise's category.
 
+## Exercise catalog device checks
+
+Restart the local API with `npm run dev:api` after updating catalog code. This request should return exercise `0025` and a total of one.
+
+```sh
+curl -fsS --get 'http://127.0.0.1:3001/api/v1/catalog/exercises' \
+  --data-urlencode 'search=۰۰۲۵' \
+  --data-urlencode 'category=chest' \
+  --data-urlencode 'equipment=barbell'
+```
+
+1. On Android, sign in and search for `پرس سینه`, `پرس‌سينه`, and `۰۰۲۵`. Confirm that exercise `0025` appears in all three searches. Combine the chest and barbell filters, then switch to an incompatible body area and confirm the empty state. Clear the criteria and check that the full catalog returns.
+2. Load a second page of results, then change the search or a filter. Confirm that the count reflects the new query and that rows from the earlier query do not appear in the new list.
+3. In light and dark modes, check that card photos remain uncropped, long Persian names stay readable, and tapping a card opens the matching guide. Back navigation should return to the same search and filters.
+4. Open a few guides, then disconnect with the app still signed in. Retry the catalog and confirm that the result count, search, and filters apply to the saved guides. Reconnect and retry to restore the full catalog.
+
 ## Dataset changes
 - Validate dataset against schema.
 - Produce diff and report.

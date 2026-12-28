@@ -168,7 +168,7 @@ export default function AccountScreen({ initialMode }: { initialMode?: "signup" 
       await dispatch(logOut()).unwrap();
       setProfileResult(undefined);
       verification.resetForm();
-      router.replace("/login");
+      router.replace("/");
     } catch {
       setError("خروج انجام نشد. دوباره تلاش کنید.");
     } finally {
@@ -191,7 +191,7 @@ export default function AccountScreen({ initialMode }: { initialMode?: "signup" 
   return (
     <AccountScrollView pageStyle={styles.page} contentStyle={styles.content}>
       <View style={styles.topBar}>
-        <Pressable accessibilityRole="button" accessibilityLabel="بازگشت" onPress={() => (router.canGoBack() ? router.back() : router.replace(user ? "/(tabs)" : "/login"))} style={styles.back}>
+        <Pressable accessibilityRole="button" accessibilityLabel="بازگشت" onPress={() => (router.canGoBack() ? router.back() : router.replace(user ? "/(tabs)" : "/"))} style={styles.back}>
           <Ionicons name="arrow-forward" size={20} color={theme.colors.text} />
         </Pressable>
         <Text style={styles.brand}>

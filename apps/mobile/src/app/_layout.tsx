@@ -49,6 +49,7 @@ function AppLayout() {
           <Stack.Screen name="onboarding" />
           <Stack.Screen name="login" />
           <Stack.Screen name="register" />
+          <Stack.Screen name="preview/[feature]" />
           <Stack.Protected guard={canEnterApp(account)}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="exercise/[id]" />

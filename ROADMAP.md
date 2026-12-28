@@ -12,6 +12,8 @@ The published app has Persian/RTL exercise browsing, local SQLite catalog, a dev
 - [ ] Run and record a reproducible Android release build for Myket.
 - [ ] Check the floating tab bar and bottom safe area on cold launch and after returning to the app. Test light and dark themes with gesture and three-button navigation on Android and the home indicator on iOS.
 - [x] Add an امکانات tab with separate preview routes for programs, nutrition, habits, and progress. Their workflows remain tracked in the milestones below.
+- [x] Add a Persian home screen with sign-up and sign-in after onboarding, account and exercise shortcuts for signed-in users, and previews for programs, nutrition, habits, progress, and Myket plans and payment.
+- [ ] Verify first launch, signup, sign-out, preview navigation, and protected exercise routes on Android in light and dark modes.
 - [ ] Define a staged rollout, monitoring and rollback before removing bundled assets or changing onboarding.
 
 This is the short entry checklist for M1, not a separate feature milestone that delays the API.
@@ -44,7 +46,9 @@ This is the short entry checklist for M1, not a separate feature milestone that 
 - [ ] Verify representative JPG and GIF requests from a release Android build on target networks. See [the pinned media checks](docs/MEDIA_DELIVERY.md#pinned-media-checks).
 - [x] Cache the 20 most recently viewed exercise details and show saved details when the catalog is unavailable during a signed-in session.
 - [x] Redesign the Persian exercise detail screen and show up to six related exercises from the published catalog when online.
-- [x] Refresh exercise cards and add search by name or ID with combinable body-area and equipment filters.
+- [x] Refresh Persian exercise cards with thumbnails, target muscles, and equipment. Support search by name or ID and combine body-area and equipment filters across the online catalog and saved exercises.
+- [x] Verify localized search and combined filters with automated tests. The 2026-12-28 catalog update passed all 49 workspace tests, mobile lint, typechecking, configured builds, and an Android bundle export.
+- [ ] Verify search, filter selection and reset, pagination, and card navigation in light and dark mode on Android. See [the catalog device checks](docs/DEVELOPMENT.md#exercise-catalog-device-checks).
 - [ ] Verify offline detail loading, an uncached exercise, media reuse and retry after reconnecting on Android. See [the offline detail checks](docs/MEDIA_DELIVERY.md#offline-exercise-detail-checks).
 - [ ] Release in stages: verify remote catalog/media while the existing bundle is available; measure size, traffic, error rates and load performance; only then ship a smaller build without bundled GIFs/images. Keep rollback to the last compatible release.
 - [ ] Test switching the configurable media base URL to VPS storage without changing exercise IDs. See the migration trigger below.
