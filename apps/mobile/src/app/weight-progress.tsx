@@ -1,8 +1,8 @@
+import { BackChevron } from "../components/ui/navigation-icons";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useFocusEffect, useRouter } from "expo-router";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import Svg, { Circle, Polyline } from "react-native-svg";
 import type { WeightProgress } from "@gym-app/shared";
 import { authenticatedRequest } from "../features/account/account.api";
@@ -32,7 +32,7 @@ export default function WeightProgressScreen() {
             onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)")}
             style={styles.back}
           >
-            <Ionicons name="chevron-forward" color={theme.colors.text} size={24} />
+            <BackChevron accessible={false} color={theme.colors.text} size={24} />
           </Pressable>
           <Text accessibilityRole="header" style={styles.title}>روند وزن</Text>
         </View>

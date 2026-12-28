@@ -55,6 +55,14 @@ Use spacing, typography, and surface colors as the default. Choose outlines when
 
 ## Mobile account diagnostics
 
+Check onboarding and HomeDashboard on a narrow phone, in landscape, and with larger system text. Verify slide navigation, consistent horizontal gutters, equal shortcut widths within each row, and visible sign-in and signup actions.
+
+#### Android RTL navigation checks
+
+On a fresh Android install, check onboarding with the system language set to English, then repeat in a right-to-left system language. The slides cover the catalog, exercise guides, and account creation in that order. Swipe right to advance and left to go back. Verify the buttons, pagination dots from right to left, and vertical scrolling at large text sizes.
+
+After signing in, read the bottom tabs from the right edge in this order: Home, Exercises, Features, Profile. Open login, an exercise, a feature preview, the training program, and weight progress. Verify that back controls sit on the right and point right, links to the next screen point left, and Android opens pushed screens from the left. Check that the exercise media, muscle and equipment images, and numeric inputs retain their orientation.
+
 When testing signup or login, look for `[Olympic auth]` in the Expo development console. If `form.submitted` appears without `form.validated`, check the form validation messages. API logs show the request stage and HTTP status. For API rejection responses, the log can also show a request ID and known validation field names. Check `session.saved` to confirm that the app stored the session and can open the main tabs. For optional terminal-code testing, open account settings in a development build and check the verification events. These logs are development-only and exclude credentials, phone numbers, request and response bodies, and tokens.
 
 The web app runs on `http://localhost:3000` and calls the API at `http://127.0.0.1:3001/api/v1` from the web server. For a physical phone running Expo on the same local network, set `EXPO_PUBLIC_API_BASE_URL` to `http://<computer-LAN-IP>:3001` without `/api/v1` and restart Expo after an environment change.
@@ -64,6 +72,8 @@ If `request.failed` reports `stage: network` and no HTTP status appears, start t
 `npm run dev:api` compiles once at startup. After changing API routes, restart the running process and check `GET /api/v1/catalog/exercises/0001/related`. If an older process returns 404 for this route, the mobile app selects up to six suggestions from the first page of the exercise's category.
 
 ## Exercise catalog device checks
+
+Check that exercise cards use two columns when width and text size permit and a single column on narrow displays or at larger text sizes. In both themes, verify home shortcuts, profile navigation, and the exercise search and filter controls.
 
 Restart the local API with `npm run dev:api` after updating catalog code. This request should return exercise `0025` and a total of one.
 

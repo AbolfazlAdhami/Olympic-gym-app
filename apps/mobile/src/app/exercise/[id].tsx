@@ -1,3 +1,4 @@
+import { BackChevron, ForwardChevron } from "../../components/ui/navigation-icons";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -58,7 +59,7 @@ export default function ExerciseDetailScreen() {
     <SafeAreaView edges={["top", "bottom"]} style={styles.screen}>
       <View style={styles.header}>
         <Pressable accessibilityLabel="بازگشت" accessibilityRole="button" onPress={goBack} style={styles.backButton}>
-          <Ionicons color={theme.colors.text} name="chevron-forward" size={23} />
+          <BackChevron accessible={false} color={theme.colors.text} size={23} />
         </Pressable>
         <Text style={styles.headerTitle}>راهنمای حرکت</Text>
       </View>
@@ -254,7 +255,7 @@ function RelatedExercises({ exercise, mediaBaseUrl }: { exercise: CatalogExercis
                   <Text style={styles.itemTitle}>{item.name}</Text>
                   <ExerciseCardMetadata exercise={item} />
                 </View>
-                <Ionicons name="chevron-back" size={18} color={theme.colors.textSubtle} />
+                <ForwardChevron accessible={false} size={18} color={theme.colors.textSubtle} />
               </Pressable>
             );
           })}

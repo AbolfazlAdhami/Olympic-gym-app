@@ -1,3 +1,4 @@
+import { BackChevron } from "../components/ui/navigation-icons";
 import { useEffect, useRef, useState } from "react";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Link, useRouter } from "expo-router";
@@ -23,7 +24,7 @@ export default function ProgramScreen() {
       <View style={styles.content}>
         <View style={styles.header}>
           <Pressable accessibilityLabel="بازگشت" accessibilityRole="button" onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)"))} style={styles.iconButton}>
-            <Ionicons name="chevron-forward" size={23} color={theme.colors.text} />
+            <BackChevron accessible={false} size={23} color={theme.colors.text} />
           </Pressable>
           <Text accessibilityRole="header" style={styles.title}>
             برنامهٔ تمرینی من

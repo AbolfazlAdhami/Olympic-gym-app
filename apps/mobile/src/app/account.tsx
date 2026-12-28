@@ -1,3 +1,4 @@
+import { BackArrow } from "../components/ui/navigation-icons";
 import { useCallback, useEffect, useRef, useState, type PropsWithChildren } from "react";
 import { useFormik, type FormikErrors } from "formik";
 import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type TextInput, type ViewStyle } from "react-native";
@@ -197,19 +198,17 @@ export default function AccountScreen({ initialMode }: { initialMode?: "signup" 
     <AccountScrollView pageStyle={styles.page} contentStyle={styles.content}>
       <View style={styles.topBar}>
         <Pressable accessibilityRole="button" accessibilityLabel="بازگشت" onPress={() => (router.canGoBack() ? router.back() : router.replace(user ? "/(tabs)" : "/"))} style={styles.back}>
-          <Ionicons name="arrow-forward" size={20} color={theme.colors.text} />
+          <BackArrow accessible={false} size={20} color={theme.colors.text} />
         </Pressable>
         <Text style={styles.brand}>
           OLYMPIC<Text style={styles.brandDot}>.</Text>
         </Text>
       </View>
-      <View style={styles.heading}>
-        <View pointerEvents="none" style={styles.heroRail} />
-        <View pointerEvents="none" style={[styles.heroRail, styles.heroRailInner]} />
+      <View style={[styles.heading, !user && styles.credentialHeading]}>
         <View style={styles.heroIcon}>
           <Ionicons name={user ? (user.phoneVerifiedAt ? "fitness-outline" : "shield-checkmark-outline") : "barbell-outline"} size={30} color={theme.colors.onPrimary} />
         </View>
-        <Text style={styles.title}>{user ? (user.phoneVerifiedAt ? "پروفایل تمرینت" : "حساب المپیک") : mode === "login" ? "خوش برگشتی!" : "حساب المپیک بساز"}</Text>
+        <Text accessibilityRole="header" style={styles.title}>{user ? (user.phoneVerifiedAt ? "پروفایل تمرینت" : "حساب المپیک") : mode === "login" ? "خوش برگشتی!" : "حساب المپیک بساز"}</Text>
         {!user && <Text style={styles.description}>{mode === "login" ? "وارد شو و تمرینت را ادامه بده." : "با شمارهٔ همراهت ثبت‌نام کن."}</Text>}
       </View>
       {busy || status === "loading" ? (
@@ -368,7 +367,7 @@ export default function AccountScreen({ initialMode }: { initialMode?: "signup" 
           </Pressable>
         </View>
       ) : (
-        <View style={styles.panel}>
+        <View style={styles.credentialsPanel}>
           <View style={styles.field}>
             <Text style={styles.fieldLabel}>شمارهٔ همراه</Text>
             <Input
@@ -465,14 +464,14 @@ export default function AccountScreen({ initialMode }: { initialMode?: "signup" 
 const createStyles = (theme: AppTheme) =>
   StyleSheet.create({
     page: { flex: 1, backgroundColor: theme.colors.background },
-    content: { flexGrow: 1, width: "100%", maxWidth: 520, alignSelf: "center", padding: 20, paddingBottom: 40, gap: 18 },
-    topBar: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-    back: { width: 42, height: 42, borderRadius: 14, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.surface, alignItems: "center", justifyContent: "center" },
+    content: { direction: "ltr", flexGrow: 1, width: "100%", maxWidth: 520, alignSelf: "center", padding: theme.spacing.lg, paddingBottom: theme.spacing.xxxl, gap: theme.spacing.lg },
+    topBar: { flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "center" },
+    back: { width: 48, height: 48, borderRadius: theme.radius.md, backgroundColor: theme.colors.surface, alignItems: "center", justifyContent: "center" },
     brand: { color: theme.colors.text, fontSize: 16, fontFamily: "Vazirmatn_700Bold", letterSpacing: 2 },
     brandDot: { color: theme.colors.primary },
     heading: { gap: 7, alignItems: "flex-end", padding: 22, borderRadius: 26, overflow: "hidden", backgroundColor: theme.colors.surfaceRaised },
-    heroRail: { position: "absolute", left: -28, top: -110, height: 300, width: 122, borderRadius: 36, backgroundColor: theme.colors.primaryMuted, transform: [{ rotate: "28deg" }] },
-    heroRailInner: { left: -47, backgroundColor: theme.colors.surface, width: 102 },
+    credentialHeading: { padding: 0, backgroundColor: "transparent" },
+    credentialsPanel: { gap: theme.spacing.lg },
     heroIcon: { width: 52, height: 52, borderRadius: 17, justifyContent: "center", alignItems: "center", backgroundColor: theme.colors.primary, marginBottom: 4 },
     title: { color: theme.colors.text, fontSize: 30, lineHeight: 44, fontFamily: "Vazirmatn_700Bold", textAlign: "right" },
     description: { color: theme.colors.textMuted, fontFamily: "Vazirmatn_400Regular", textAlign: "right", lineHeight: 26 },

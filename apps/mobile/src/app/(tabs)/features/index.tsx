@@ -1,3 +1,4 @@
+import { ForwardArrow } from "../../../components/ui/navigation-icons";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Link } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -32,7 +33,7 @@ export default function FeaturesScreen() {
                   <Text style={styles.cardTitle}>{feature.title}</Text>
                   <Text style={styles.description}>{feature.description}</Text>
                 </View>
-                <Ionicons accessible={false} name="arrow-back" color={theme.colors.textSubtle} size={19} />
+                <ForwardArrow accessible={false} color={theme.colors.textSubtle} size={19} />
               </Pressable>
             </Link>
           );
@@ -52,7 +53,7 @@ const createStyles = ({ colors, spacing, radius }: AppTheme) => StyleSheet.creat
   title: { fontSize: 28, fontFamily: "Vazirmatn_700Bold", textAlign: "right", color: colors.text },
   description: { fontSize: 13, lineHeight: 23, fontFamily: "Vazirmatn_400Regular", textAlign: "right", color: colors.textMuted },
   card: {
-    minHeight: 86, flexDirection: "row-reverse", alignItems: "center", gap: spacing.sm, padding: spacing.md,
+    direction: "ltr", minHeight: 86, flexDirection: "row-reverse", alignItems: "center", gap: spacing.sm, padding: spacing.md,
     borderRadius: radius.xl, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, backgroundColor: colors.surface,
   },
   pressed: { backgroundColor: colors.surfaceRaised },

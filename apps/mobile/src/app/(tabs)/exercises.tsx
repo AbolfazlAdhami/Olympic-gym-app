@@ -1,5 +1,6 @@
+import { ForwardChevron } from "../../components/ui/navigation-icons";
 import { memo, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, Keyboard, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, Keyboard, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { Image } from "expo-image";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -12,6 +13,7 @@ import { exerciseDetailCache } from "../../features/exercises/exercise-detail-st
 import { getExerciseLabel } from "../../features/exercises/exercise-labels.fa";
 import { CatalogIcon, ExerciseCardMetadata } from "../../features/exercises/exercise-icons";
 import { resolveExerciseMediaAsset } from "../../features/exercises/exerciseMedia";
+import { Card } from "../../components/ui";
 import { useThemedStyles, type AppTheme } from "../../styles/useThemedStyles";
 
 const filters = {
@@ -44,9 +46,10 @@ function toRow(exercise: CatalogListItem, mediaBaseUrl: string): ExerciseRow {
   return { exercise, imageAsset: resolveExerciseMediaAsset(exercise.image, mediaBaseUrl) };
 }
 
-const ExerciseCard = memo(function ExerciseCard({ row }: { row: ExerciseRow }) {
+const ExerciseCard = memo(function ExerciseCard({ row, cardWidth }: { row: ExerciseRow; cardWidth?: number }) {
   const [theme, styles] = useThemedStyles(createStyles);
   const router = useRouter();
+  const grid = cardWidth !== undefined;
   const { exercise, imageAsset } = row;
   const [failedAsset, setFailedAsset] = useState<string | null>(null);
   const category = getExerciseLabel("category", exercise.category);
@@ -58,9 +61,9 @@ const ExerciseCard = memo(function ExerciseCard({ row }: { row: ExerciseRow }) {
       accessibilityRole="link"
       accessibilityLabel={`${exercise.name}، ${category}، ${target}، ${equipment}`}
       onPress={() => router.push({ pathname: "/exercise/[id]", params: { id: exercise.id } })}
-      style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+      style={({ pressed }) => [styles.card, grid && [styles.gridCard, { width: cardWidth }], pressed && styles.cardPressed]}
     >
-      <View style={styles.thumbnail}>
+      <View style={[styles.thumbnail, grid && styles.gridThumbnail]}>
         <Ionicons color={theme.colors.primaryText} name="barbell-outline" size={27} />
         {imageAsset && imageAsset !== failedAsset ? (
           <Image
@@ -73,12 +76,12 @@ const ExerciseCard = memo(function ExerciseCard({ row }: { row: ExerciseRow }) {
           />
         ) : null}
       </View>
-      <View style={styles.cardCopy}>
+      <View style={[styles.cardCopy, grid && styles.gridCopy]}>
         <Text style={styles.category}>{category}</Text>
         <Text numberOfLines={2} style={styles.cardTitle}>{exercise.name}</Text>
         <ExerciseCardMetadata exercise={exercise} />
       </View>
-      <Ionicons color={theme.colors.textSubtle} name="chevron-back" size={18} />
+      {grid ? null : <ForwardChevron accessible={false} color={theme.colors.textSubtle} size={18} />}
     </Pressable>
   );
 });
@@ -117,56 +120,58 @@ export default function ExercisesScreen() {
   return (
     <SafeAreaView edges={["top"]} style={styles.screen}>
       <View style={styles.container}>
-        <Text accessibilityRole="header" style={styles.title}>تمرین‌ها</Text>
-        <View style={styles.searchBox}>
-          <Ionicons color={theme.colors.primaryText} name="search" size={21} />
-          <TextInput
-            accessibilityLabel="جست‌وجو در تمرین‌ها"
-            autoCorrect={false}
-            maxLength={100}
-            onChangeText={setSearch}
-            onSubmitEditing={() => setDebouncedSearch(search.trim())}
-            placeholder="نام یا شناسهٔ تمرین"
-            placeholderTextColor={theme.colors.textSubtle}
-            returnKeyType="search"
-            style={styles.searchInput}
-            textAlign="right"
-            value={search}
-          />
-          {search.length > 0 ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="پاک‌کردن جست‌وجو" onPress={clearSearch} style={styles.iconButton}>
-              <Ionicons color={theme.colors.textMuted} name="close-circle" size={20} />
-            </Pressable>
-          ) : null}
-        </View>
-
-        <View style={styles.filterBar}>
-          {(Object.keys(filters) as Filter[]).map((filter) => {
-            const { labelGroup, title } = filters[filter];
-            const active = Boolean(selected[filter]);
-            const label = active ? getExerciseLabel(labelGroup, selected[filter]) : title;
-            return (
-              <Pressable
-                key={filter}
-                accessibilityRole="button"
-                accessibilityLabel={active ? `${title}، ${label}` : title}
-                accessibilityState={{ expanded: openFilter === filter, selected: active }}
-                onPress={() => { Keyboard.dismiss(); setOpenFilter(filter); }}
-                style={[styles.filterButton, active && styles.filterActive]}
-              >
-                <FilterIcon filter={filter} value={selected[filter]} color={theme.colors.primaryText} />
-                <Text style={[styles.filterText, active && styles.accentText]}>{label}</Text>
-                <Ionicons name="chevron-down" size={16} color={active ? theme.colors.primaryText : theme.colors.textMuted} />
+        <Text accessibilityRole="header" style={styles.title}>کتابخانهٔ حرکت‌ها</Text>
+        <Card padding="xs" style={styles.controls}>
+          <View style={styles.searchBox}>
+            <Ionicons color={theme.colors.primaryText} name="search" size={21} />
+            <TextInput
+              accessibilityLabel="جست‌وجو در تمرین‌ها"
+              autoCorrect={false}
+              maxLength={100}
+              onChangeText={setSearch}
+              onSubmitEditing={() => setDebouncedSearch(search.trim())}
+              placeholder="نام یا شناسهٔ تمرین"
+              placeholderTextColor={theme.colors.textSubtle}
+              returnKeyType="search"
+              style={styles.searchInput}
+              textAlign="right"
+              value={search}
+            />
+            {search.length > 0 ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="پاک‌کردن جست‌وجو" onPress={clearSearch} style={styles.iconButton}>
+                <Ionicons color={theme.colors.textMuted} name="close-circle" size={20} />
               </Pressable>
-            );
-          })}
-          {hasCriteria ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="پاک‌کردن جست‌وجو و همهٔ فیلترها" onPress={reset} style={styles.textButton}>
-              <Text style={styles.accentText}>پاک‌کردن</Text>
-            </Pressable>
-          ) : null}
-        </View>
+            ) : null}
+          </View>
 
+          <View style={styles.filterBar}>
+            {(Object.keys(filters) as Filter[]).map((filter) => {
+              const { labelGroup, title } = filters[filter];
+              const active = Boolean(selected[filter]);
+              const label = active ? getExerciseLabel(labelGroup, selected[filter]) : title;
+              return (
+                <Pressable
+                  key={filter}
+                  accessibilityRole="button"
+                  accessibilityLabel={active ? `${title}، ${label}` : title}
+                  accessibilityState={{ expanded: openFilter === filter, selected: active }}
+                  onPress={() => { Keyboard.dismiss(); setOpenFilter(filter); }}
+                  style={[styles.filterButton, active && styles.filterActive]}
+                >
+                  <FilterIcon filter={filter} value={selected[filter]} color={theme.colors.primaryText} />
+                  <Text style={[styles.filterText, active && styles.accentText]}>{label}</Text>
+                  <Ionicons name="chevron-down" size={16} color={active ? theme.colors.primaryText : theme.colors.textMuted} />
+                </Pressable>
+              );
+            })}
+            {hasCriteria ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="پاک‌کردن جست‌وجو و همهٔ فیلترها" onPress={reset} style={styles.textButton}>
+                <Text style={styles.accentText}>پاک‌کردن</Text>
+              </Pressable>
+            ) : null}
+          </View>
+
+        </Card>
         <CatalogResults
           key={JSON.stringify([debouncedSearch, selected.category, selected.equipment, retry])}
           search={debouncedSearch}
@@ -221,8 +226,6 @@ type ResultsState =
   | { status: "offline"; rows: ExerciseRow[]; savedCount: number }
   | { status: "ready"; rows: ExerciseRow[]; total: number; offset: number; mediaBaseUrl: string };
 
-const renderExercise = ({ item }: { item: ExerciseRow }) => <ExerciseCard row={item} />;
-
 function CatalogResults({ search, selected, onReset, onRetry }: {
   search: string;
   selected: FilterValues;
@@ -230,6 +233,9 @@ function CatalogResults({ search, selected, onReset, onRetry }: {
   onRetry: () => void;
 }) {
   const [theme, styles] = useThemedStyles(createStyles);
+  const { width, fontScale } = useWindowDimensions();
+  const grid = width >= 380 && fontScale <= 1.2;
+  const cardWidth = grid ? (Math.min(width, 720) - 2 * theme.spacing.lg - theme.spacing.sm) / 2 : undefined;
   const [results, setResults] = useState<ResultsState>({ status: "loading" });
   const [moreStatus, setMoreStatus] = useState<"idle" | "loading" | "error">("idle");
   const pendingPage = useRef(false);
@@ -316,12 +322,15 @@ function CatalogResults({ search, selected, onReset, onRetry }: {
   const count = offline ? results.rows.length : results.total;
   return (
     <FlatList
+      key={grid ? "grid" : "list"}
+      numColumns={grid ? 2 : 1}
+      columnWrapperStyle={grid ? styles.gridRow : undefined}
       contentContainerStyle={styles.list}
       data={results.rows}
       keyExtractor={({ exercise }) => exercise.id}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
-      renderItem={renderExercise}
+      renderItem={({ item }) => <ExerciseCard row={item} cardWidth={cardWidth} />}
       showsVerticalScrollIndicator={false}
       ListHeaderComponent={(
         <View style={styles.resultHeader}>
@@ -361,24 +370,25 @@ const createStyles = ({ colors, radius, spacing }: AppTheme) => StyleSheet.creat
     paddingHorizontal: spacing.lg, paddingTop: spacing.md,
   },
   title: {
-    borderRightWidth: 4, borderRightColor: colors.primary, paddingRight: spacing.md, marginBottom: spacing.md,
+    marginBottom: spacing.md,
     color: colors.text, fontFamily: "Vazirmatn_700Bold", fontSize: 30, textAlign: "right", writingDirection: "rtl",
   },
+  controls: { marginBottom: spacing.xs },
   searchBox: {
     direction: "ltr", flexDirection: "row-reverse", alignItems: "center", gap: spacing.xs,
-    borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, paddingRight: spacing.md, backgroundColor: colors.surface,
+    borderRadius: radius.md, paddingRight: spacing.md, backgroundColor: colors.background,
   },
   searchInput: {
     flex: 1, minHeight: 52, paddingLeft: spacing.md, color: colors.text,
     fontFamily: "Vazirmatn_500Medium", fontSize: 16, writingDirection: "rtl",
   },
   iconButton: { width: 48, minHeight: 48, alignItems: "center", justifyContent: "center" },
-  filterBar: { direction: "ltr", flexDirection: "row-reverse", flexWrap: "wrap", alignItems: "center", gap: spacing.xs, paddingVertical: spacing.sm },
+  filterBar: { direction: "ltr", flexDirection: "row-reverse", flexWrap: "wrap", alignItems: "center", gap: spacing.xs, paddingTop: spacing.xs },
   filterButton: {
     flexDirection: "row-reverse", alignItems: "center", gap: spacing.xs, minHeight: 48, maxWidth: "100%",
-    paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radius.pill, backgroundColor: colors.surface,
+    paddingHorizontal: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surfaceRaised,
   },
-  filterActive: { backgroundColor: colors.primaryMuted, borderColor: colors.primaryText },
+  filterActive: { backgroundColor: colors.primaryMuted },
   filterText: { flexShrink: 1, color: colors.text, fontFamily: "Vazirmatn_600SemiBold", fontSize: 14, textAlign: "right", writingDirection: "rtl" },
   accentText: { color: colors.primaryText, fontFamily: "Vazirmatn_600SemiBold", fontSize: 14, textAlign: "center", writingDirection: "rtl" },
   textButton: { minHeight: 48, justifyContent: "center", paddingHorizontal: spacing.xs },
@@ -387,9 +397,13 @@ const createStyles = ({ colors, radius, spacing }: AppTheme) => StyleSheet.creat
   resultCount: { color: colors.textMuted, fontFamily: "Vazirmatn_600SemiBold", fontSize: 13, textAlign: "right", writingDirection: "rtl" },
   card: {
     direction: "ltr", flexDirection: "row-reverse", alignItems: "center", gap: spacing.sm, padding: spacing.sm,
-    borderWidth: 1, borderColor: colors.border, borderRadius: radius.xl, backgroundColor: colors.surface,
+    borderRadius: radius.xl, backgroundColor: colors.surface,
   },
-  cardPressed: { borderColor: colors.primary, backgroundColor: colors.surfaceRaised },
+  cardPressed: { backgroundColor: colors.surfaceRaised },
+  gridRow: { direction: "ltr", flexDirection: "row-reverse", gap: spacing.sm },
+  gridCard: { flexDirection: "column", alignItems: "stretch", padding: spacing.xs },
+  gridThumbnail: { width: "100%", height: 110 },
+  gridCopy: { flex: 0, paddingHorizontal: spacing.xxs, paddingBottom: spacing.xxs },
   thumbnail: {
     width: 81, height: 81, alignItems: "center", justifyContent: "center",
     overflow: "hidden", borderRadius: radius.md, backgroundColor: colors.surfaceRaised,
@@ -418,6 +432,6 @@ const createStyles = ({ colors, radius, spacing }: AppTheme) => StyleSheet.creat
   option: {
     direction: "ltr", flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", gap: spacing.sm,
     minHeight: 48, paddingHorizontal: spacing.md, paddingVertical: spacing.xs,
-    borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, backgroundColor: colors.surface,
+    borderRadius: radius.md, backgroundColor: colors.surface,
   },
 });

@@ -1,158 +1,161 @@
+import { ForwardArrow, ForwardChevron } from "../../components/ui/navigation-icons";
 import { useEffect, useState } from "react";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { ArrowUpLeft } from "lucide-react-native";
 import { Link } from "expo-router";
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { Button, Card, Stack, Text } from "../../components/ui";
 import { loadCatalogRelease } from "../exercises/catalog.api";
 import { useThemedStyles, type AppTheme } from "../../styles/useThemedStyles";
 import { featurePages } from "./feature-pages";
+import { introLayout } from "./intro-layout";
 
-const homeFeatures = ["programs", "nutrition", "habits", "progress"] as const;
+const tools = ["nutrition", "habits", "subscription"] as const;
 
 export function HomeDashboard({ signedIn }: { signedIn: boolean }) {
   const [theme, styles] = useThemedStyles(createStyles);
+  const { width, fontScale } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const layout = introLayout(width - insets.left - insets.right, fontScale);
   const [count, setCount] = useState<number>();
-  const subscription = featurePages.subscription;
 
   useEffect(() => {
     if (!signedIn) return;
     let active = true;
     void loadCatalogRelease().then(
-      (release) => { if (active) setCount(release.count); },
+      (release) => {
+        if (active) setCount(release.count);
+      },
       () => {},
     );
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [signedIn]);
 
   return (
     <SafeAreaView edges={signedIn ? ["top", "left", "right"] : ["top", "bottom", "left", "right"]} style={styles.page}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.header}>
-          <View accessible accessibilityLabel="المپیک" style={styles.brand}>
+      <ScrollView contentContainerStyle={[styles.content, { width: layout.width, paddingHorizontal: layout.padding }]} showsVerticalScrollIndicator={false}>
+        <Stack axis="horizontal" style={styles.header}>
+          <Stack axis="horizontal" gap="xs" style={styles.brand} accessible accessibilityLabel="المپیک">
             <Image source={require("../../../assets/branding/app-icon.png")} style={styles.logo} />
             <Text style={styles.wordmark}>OLYMPIC</Text>
-          </View>
+          </Stack>
           <Link href={signedIn ? "/account" : "/login"} asChild>
-            <Pressable accessibilityRole="link" style={styles.headerAction}>
-              <Text style={styles.linkText}>{signedIn ? "حساب من" : "ورود"}</Text>
-            </Pressable>
+            <Button accessibilityRole="link" variant="ghost" size="sm">
+              {signedIn ? "حساب من" : "ورود"}
+            </Button>
           </Link>
-        </View>
+        </Stack>
 
-        <View style={styles.hero}>
-          <View pointerEvents="none" style={styles.heroAccent} />
-          <Text accessibilityRole="header" style={styles.title}>
-            {signedIn ? "کتابخانهٔ حرکت‌ها" : "به المپیک خوش آمدید"}
+        <Card padding="xxs" style={[styles.hero, layout.split && styles.heroWide]}>
+          <View style={[styles.cover, layout.split && styles.coverWide]}>
+            <Image accessible={false} source={require("../../../assets/onboarding/bench-press.jpg")} resizeMode="cover" style={styles.coverImage} />
+            <View style={styles.coverShade} />
+            <Text variant="heading" align="right" style={styles.heroTitle}>
+              {signedIn ? "کتابخانهٔ حرکت‌ها" : "به المپیک خوش آمدید"}
+            </Text>
+          </View>
+          <Stack gap="md" style={[styles.heroCopy, layout.split && styles.heroCopyWide]}>
+            <Text tone="muted" align="right">
+              {signedIn ? (count === undefined ? "جست‌وجوی تمرین‌ها و راهنمای اجرای حرکت" : `${count.toLocaleString("fa-IR")} حرکت با راهنمای اجرا`) : "با شمارهٔ همراه حساب بساز و به کتابخانهٔ حرکت‌ها دسترسی پیدا کن."}
+            </Text>
+            <Link href={signedIn ? "/(tabs)/exercises" : "/register"} asChild>
+              <Button accessibilityRole="link" fullWidth trailingIcon={ForwardArrow}>
+                {signedIn ? "مشاهدهٔ تمرین‌ها" : "ثبت‌نام"}
+              </Button>
+            </Link>
+          </Stack>
+        </Card>
+
+        <Stack gap="sm">
+          <Text variant="subtitle" align="right">
+            برنامه و پیشرفت
           </Text>
-          <Text style={styles.heroText}>
-            {signedIn
-              ? count === undefined
-                ? "جست‌وجوی تمرین‌ها و راهنمای اجرای حرکت"
-                : `${count.toLocaleString("fa-IR")} حرکت با راهنمای اجرا`
-              : "با شمارهٔ همراه حساب بساز و به کتابخانهٔ حرکت‌ها دسترسی پیدا کن."}
-          </Text>
-          <Link href={signedIn ? "/(tabs)/exercises" : "/register"} asChild>
-            <Pressable accessibilityRole="link" style={({ pressed }) => [styles.primaryAction, pressed && styles.primaryPressed]}>
-              <Text style={styles.primaryText}>{signedIn ? "مشاهدهٔ تمرین‌ها" : "ثبت‌نام"}</Text>
-              <Ionicons accessible={false} color={theme.colors.onPrimary} name="arrow-back" size={20} />
-            </Pressable>
-          </Link>
-        </View>
-
-        <Link href={{ pathname: "/preview/[feature]", params: { feature: "subscription" } }} asChild>
-          <Pressable accessibilityRole="link" style={({ pressed }) => [styles.subscription, pressed && styles.pressed]}>
-            <View style={styles.tileIcon}>
-              <Ionicons accessible={false} color={theme.colors.primaryText} name={subscription.icon} size={23} />
-            </View>
-            <View style={styles.subscriptionCopy}>
-              <Text style={styles.tileTitle}>{subscription.title}</Text>
-              <Text style={styles.mutedText}>پیش‌نمایش اشتراک مایکت</Text>
-            </View>
-            <Ionicons accessible={false} color={theme.colors.textSubtle} name="chevron-back" size={18} />
-          </Pressable>
-        </Link>
-
-        <View style={styles.features}>
-          <Text accessibilityRole="header" style={styles.sectionTitle}>برنامه و پیگیری</Text>
-          <View style={styles.grid}>
-            {homeFeatures.map((feature) => {
+          <View style={[styles.grid, { gap: layout.columnGap }]}>
+            {(["programs", "progress"] as const).map((feature) => {
               const page = featurePages[feature];
               return (
-                <Link
-                  key={feature}
-                  href={signedIn && feature === "programs" ? "/program" : signedIn && feature === "progress" ? "/weight-progress" : { pathname: "/preview/[feature]", params: { feature } }}
-                  asChild
-                >
-                  <Pressable accessibilityRole="link" style={({ pressed }) => [styles.tile, pressed && styles.pressed]}>
-                    <View style={styles.tileIcon}>
-                      <Ionicons accessible={false} color={theme.colors.primaryText} name={page.icon} size={24} />
-                    </View>
-                    <Text style={styles.tileTitle}>{page.title}</Text>
-                    {feature === "programs" ? <Text style={styles.mutedText}>ساخت و ثبت برنامه</Text> : null}
-                    {feature === "nutrition" ? <Text style={styles.mutedText}>ثبت وعده‌های غذایی</Text> : null}
+                <Link key={feature} href={signedIn ? (feature === "programs" ? "/program" : "/weight-progress") : { pathname: "/preview/[feature]", params: { feature } }} asChild>
+                  <Pressable accessibilityRole="link" style={({ pressed }) => [styles.shortcut, { width: layout.shortcutWidth }, feature === "programs" && styles.programShortcut, pressed && styles.pressed]}>
+                    <Stack axis="horizontal" style={styles.header}>
+                      <Ionicons accessible={false} name={page.icon} color={theme.colors.primaryText} size={27} />
+                      <ArrowUpLeft accessible={false} size={17} color={theme.colors.textMuted} />
+                    </Stack>
+                    <Text variant="subtitle" align="right" style={styles.shortcutTitle}>
+                      {page.title}
+                    </Text>
+                    <Text variant="caption" align="right">
+                      {feature === "programs" ? "ساخت و ثبت برنامه" : "ثبت وزن و مشاهدهٔ روند"}
+                    </Text>
                   </Pressable>
                 </Link>
               );
             })}
           </View>
-        </View>
+        </Stack>
+
+        <Stack gap="sm">
+          <Text variant="subtitle" align="right">
+            امکانات بیشتر
+          </Text>
+          <View style={[styles.grid, { gap: layout.columnGap }]}>
+            {tools.map((feature) => (
+              <Link key={feature} href={{ pathname: "/preview/[feature]", params: { feature } }} asChild>
+                <Pressable accessibilityRole="link" style={({ pressed }) => [styles.tool, { width: feature === "subscription" && layout.toolColumns === 2 ? layout.contentWidth : layout.toolWidth }, pressed && styles.pressed]}>
+                  <Ionicons accessible={false} name={featurePages[feature].icon} color={theme.colors.primaryText} size={22} />
+                  <Text align="right" style={styles.toolText}>
+                    {featurePages[feature].title}
+                  </Text>
+                  <ForwardChevron accessible={false} color={theme.colors.textSubtle} size={17} />
+                </Pressable>
+              </Link>
+            ))}
+          </View>
+        </Stack>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-const createStyles = ({ colors, spacing, radius }: AppTheme) => StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.background },
-  content: {
-    width: "100%", maxWidth: 680, alignSelf: "center",
-    paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xxl, gap: spacing.lg,
-  },
-  header: {
-    direction: "ltr", flexDirection: "row-reverse", alignItems: "center",
-    justifyContent: "space-between", gap: spacing.sm,
-  },
-  brand: { flexDirection: "row-reverse", alignItems: "center", gap: spacing.xs, flexShrink: 1 },
-  logo: { width: 40, height: 40, borderRadius: radius.md },
-  wordmark: { color: colors.text, fontFamily: "Vazirmatn_700Bold", fontSize: 16, letterSpacing: 2 },
-  headerAction: {
-    minHeight: 48, justifyContent: "center", paddingHorizontal: spacing.md,
-    borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border,
-  },
-  linkText: { color: colors.primaryText, fontFamily: "Vazirmatn_700Bold", fontSize: 14, textAlign: "right", writingDirection: "rtl" },
-  hero: {
-    overflow: "hidden", gap: spacing.sm, padding: spacing.lg,
-    borderRadius: radius.xxl, borderRightWidth: 4, borderRightColor: colors.primary, backgroundColor: colors.surfaceRaised,
-  },
-  heroAccent: {
-    position: "absolute", bottom: -96, left: -58, width: 205, height: 205,
-    borderWidth: 28, borderRadius: 103, borderColor: colors.primaryMuted,
-  },
-  title: { color: colors.text, fontFamily: "Vazirmatn_700Bold", fontSize: 30, textAlign: "right", writingDirection: "rtl" },
-  heroText: { color: colors.textMuted, fontFamily: "Vazirmatn_400Regular", fontSize: 14, lineHeight: 25, textAlign: "right", writingDirection: "rtl" },
-  primaryAction: {
-    direction: "ltr", flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between",
-    minHeight: 52, gap: spacing.sm, marginTop: spacing.xs,
-    paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.md, backgroundColor: colors.primary,
-  },
-  primaryText: { flexShrink: 1, color: colors.onPrimary, fontFamily: "Vazirmatn_700Bold", fontSize: 15, textAlign: "right", writingDirection: "rtl" },
-  primaryPressed: { backgroundColor: colors.primaryPressed },
-  subscription: {
-    direction: "ltr", flexDirection: "row-reverse", alignItems: "center", gap: spacing.sm,
-    padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border,
-  },
-  subscriptionCopy: { flex: 1, gap: spacing.xxs },
-  features: { gap: spacing.sm },
-  sectionTitle: { color: colors.text, fontFamily: "Vazirmatn_700Bold", fontSize: 19, textAlign: "right", writingDirection: "rtl" },
-  grid: { direction: "ltr", flexDirection: "row-reverse", flexWrap: "wrap", gap: spacing.sm },
-  tile: {
-    flexBasis: "46%", flexGrow: 1, minWidth: 120, gap: spacing.xs, alignItems: "flex-end", padding: spacing.md,
-    borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border,
-  },
-  tileIcon: {
-    width: 42, height: 42, alignItems: "center", justifyContent: "center",
-    borderRadius: radius.md, backgroundColor: colors.primaryMuted,
-  },
-  tileTitle: { color: colors.text, fontFamily: "Vazirmatn_700Bold", fontSize: 15, textAlign: "right", writingDirection: "rtl" },
-  mutedText: { color: colors.textMuted, fontFamily: "Vazirmatn_400Regular", fontSize: 13, textAlign: "right", writingDirection: "rtl" },
-  pressed: { backgroundColor: colors.surfaceRaised, borderColor: colors.primary },
-});
+const createStyles = ({ colors, spacing, radius }: AppTheme) =>
+  StyleSheet.create({
+    page: { flex: 1, backgroundColor: colors.background },
+    content: {
+      alignSelf: "center",
+      paddingTop: spacing.sm,
+      paddingBottom: spacing.xxl,
+      gap: spacing.xl,
+    },
+    header: { alignItems: "center", justifyContent: "space-between" },
+    brand: { alignItems: "center", flexShrink: 1 },
+    logo: { width: 36, height: 36, borderRadius: radius.md },
+    wordmark: { fontFamily: "Vazirmatn_700Bold", fontSize: 15, letterSpacing: 2 },
+    hero: { padding: 0, overflow: "hidden" },
+    heroWide: { direction: "ltr", flexDirection: "row-reverse" },
+    cover: { minHeight: 170, justifyContent: "flex-end", padding: spacing.md, backgroundColor: "#252021" },
+    coverWide: { flex: 1, minHeight: 208 },
+    coverImage: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
+    coverShade: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(12, 9, 8, 0.62)" },
+    heroTitle: { color: "#FFFFFF" },
+    heroCopy: { padding: spacing.md },
+    heroCopyWide: { flex: 1, justifyContent: "center", padding: spacing.lg },
+    grid: { direction: "ltr", flexDirection: "row-reverse", flexWrap: "wrap", alignItems: "stretch" },
+    shortcut: { minHeight: 124, borderRadius: radius.xl, backgroundColor: colors.surface, padding: spacing.md, gap: spacing.xxs },
+    programShortcut: { backgroundColor: colors.primaryMuted },
+    shortcutTitle: { marginTop: spacing.sm, fontSize: 17 },
+    tool: {
+      direction: "ltr",
+      flexDirection: "row-reverse",
+      alignItems: "center",
+      minHeight: 54,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: spacing.xs,
+      gap: spacing.sm,
+      borderRadius: radius.lg,
+      backgroundColor: colors.surface,
+    },
+    toolText: { flex: 1, fontSize: 14 },
+    pressed: { opacity: 0.75 },
+  });

@@ -14,8 +14,12 @@ The published app has Persian/RTL exercise browsing, local SQLite catalog, a dev
 - [x] Add an امکانات tab with separate preview routes for programs, nutrition, habits, and progress. Their workflows remain tracked in the milestones below.
 - [x] Add a Persian home screen with sign-up and sign-in after onboarding, account and exercise shortcuts for signed-in users, and previews for programs, nutrition, habits, progress, and Myket plans and payment.
 - [ ] Verify first launch, signup, sign-out, preview navigation, and protected exercise routes on Android in light and dark modes.
+- [x] Set Persian tab and onboarding order, directional navigation icons, and Android stack transitions.
+- [ ] Verify the [Android RTL navigation checks](docs/DEVELOPMENT.md#android-rtl-navigation-checks) with both left-to-right and right-to-left system languages.
 - [ ] Define a staged rollout, monitoring and rollback before removing bundled assets or changing onboarding.
 - [x] Establish typed mobile UI primitives for actions, fields, typography, surfaces, and layout. Use them in the profile and account flow.
+- [x] Redesign the mobile home, profile, and exercise catalog with a photo-led home, grouped shortcuts, and a responsive exercise grid.
+- [x] Align onboarding, account entry, and HomeDashboard layouts. Use equal grid columns where space permits and stack content for narrow screens or larger text.
 - [ ] Verify the mobile UI primitives on Android and iOS, then adopt them in the remaining mobile sections.
 
 This is the short entry checklist for M1, not a separate feature milestone that delays the API.

@@ -66,12 +66,12 @@ export function OnboardingArtwork({ kind, height }: { kind: ArtworkKind; height:
 }
 
 const createStyles = (theme: AppTheme) => StyleSheet.create({
-  frame: { borderRadius: 28, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.surfaceRaised, overflow: "hidden", justifyContent: "center", alignItems: "center" },
-  photoFrame: { height: "72%", aspectRatio: 1, borderRadius: 22, padding: 6, backgroundColor: theme.colors.surface, transform: [{ rotate: "-7deg" }] },
+  frame: { borderRadius: theme.radius.xxl, backgroundColor: theme.colors.surfaceRaised, overflow: "hidden", justifyContent: "center", alignItems: "center" },
+  photoFrame: { height: "72%", aspectRatio: 1, borderRadius: 22, padding: 6, backgroundColor: theme.colors.surface },
   photoFrameGuide: { transform: [{ rotate: "7deg" }] },
   photo: { flex: 1, width: "100%", borderRadius: 17 },
   stamp: { position: "absolute", right: "17%", bottom: "13%", width: 51, height: 51, borderRadius: 16, backgroundColor: theme.colors.primary, alignItems: "center", justifyContent: "center", transform: [{ rotate: "10deg" }] },
-  profilePlate: { width: "65%", maxWidth: 235, gap: 14, flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.surface, padding: 16, borderRadius: 23, transform: [{ rotate: "-7deg" }] },
+  profilePlate: { width: "65%", maxWidth: 235, gap: 14, flexDirection: "row", alignItems: "center", backgroundColor: theme.colors.surface, padding: 16, borderRadius: 23 },
   profileIcon: { width: 64, height: 64, alignItems: "center", justifyContent: "center", borderRadius: 18, backgroundColor: theme.colors.primary },
   profileLines: { flex: 1, gap: 8 },
   profileLine: { height: 6, borderRadius: 3, backgroundColor: theme.colors.border },

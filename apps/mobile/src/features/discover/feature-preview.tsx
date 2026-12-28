@@ -1,3 +1,4 @@
+import { BackArrow } from "../../components/ui/navigation-icons";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Link, useRouter, type Href } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -19,7 +20,7 @@ export function FeaturePreview({ feature, fallback, signedIn }: { feature: Featu
           onPress={() => router.canGoBack() ? router.back() : router.replace(fallback)}
           style={({ pressed }) => [styles.back, pressed && styles.pressed]}
         >
-          <Ionicons accessible={false} name="arrow-forward" color={theme.colors.text} size={20} />
+          <BackArrow accessible={false} color={theme.colors.text} size={20} />
         </Pressable>
 
         <View style={styles.header}>
@@ -61,7 +62,7 @@ export function FeaturePreview({ feature, fallback, signedIn }: { feature: Featu
 
 const createStyles = ({ colors, spacing, radius }: AppTheme) => StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.background },
-  content: { width: "100%", maxWidth: 640, alignSelf: "center", padding: spacing.xl, gap: spacing.lg },
+  content: { direction: "ltr", width: "100%", maxWidth: 640, alignSelf: "center", padding: spacing.xl, gap: spacing.lg },
   back: {
     width: 48, height: 48, alignSelf: "flex-end", borderRadius: radius.md, backgroundColor: colors.surface,
     alignItems: "center", justifyContent: "center", borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border,

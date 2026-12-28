@@ -11,6 +11,7 @@ export default function TabLayout() {
 
   return (
     <Tabs
+      initialRouteName="index"
       safeAreaInsets={{ bottom: 0 }}
       screenOptions={{
         headerShown: false,
@@ -25,6 +26,7 @@ export default function TabLayout() {
           overflow: "hidden",
         },
         tabBarStyle: {
+          direction: "rtl",
           alignSelf: "center",
           width: "92%",
           maxWidth: 480,
