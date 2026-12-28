@@ -11,7 +11,7 @@ import { useThemedStyles, type AppTheme } from "../styles/useThemedStyles";
 const slides = [
   { id: "catalog", title: "حرکت مناسب را پیدا کن", description: "حرکت‌های بدنسازی را جست‌وجو کن و فهرست را بر اساس دسته یا وسیلهٔ تمرین فیلتر کن." },
   { id: "guide", title: "اجرای حرکت را ببین", description: "تصویر، نمایش متحرک، راهنمای فارسی و عضلات درگیر هر حرکت را یک‌جا ببین." },
-  { id: "profile", title: "پروفایل تمرینت را بساز", description: "بعد از تأیید شمارهٔ همراه، هدف و سابقهٔ تمرینت را ثبت کن و هر وقت خواستی تغییر بده." },
+  { id: "profile", title: "حساب المپیک بساز", description: "با شمارهٔ همراه و رمز عبور وارد شو و تمرینت را شروع کن." },
 ] satisfies { id: ArtworkKind; title: string; description: string }[];
 
 const persianNumber = new Intl.NumberFormat("fa-IR");

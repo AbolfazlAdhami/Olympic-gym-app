@@ -3,12 +3,13 @@ import { useFormik, type FormikErrors } from "formik";
 import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type TextInput, type ViewStyle } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useRouter } from "expo-router";
+import { Redirect, useRouter } from "expo-router";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { InputOTP } from "../components/ui/input-otp";
 import { LockKeyhole, Smartphone } from "lucide-react-native";
 import { loadAccountProfile, requestPhoneVerification, saveAccountProfile, type AccountProfile } from "../features/account/account.api";
+import { canEnterApp } from "../features/account/account-access";
 import { accountDebug } from "../features/account/account.debug";
 import { accountErrorMessage } from "../features/account/account-errors";
 import { profileFormValues, profilePayload, validateProfile } from "../features/account/profile-form";
@@ -39,12 +40,13 @@ function AccountScrollView({
 
 const viewportStyle = { flex: 1 } as const;
 
-export default function AccountScreen({ initialMode = "login" }: { initialMode?: "signup" | "login" }) {
+export default function AccountScreen({ initialMode }: { initialMode?: "signup" | "login" }) {
   const [theme, styles] = useThemedStyles(createStyles);
   const router = useRouter();
   const dispatch = useAppDispatch();
-  const { user, status } = useAppSelector((state) => state.account);
-  const mode = initialMode;
+  const account = useAppSelector((state) => state.account);
+  const { user, status } = account;
+  const mode = initialMode ?? "login";
   const passwordInput = useRef<TextInput>(null);
   const confirmationInput = useRef<TextInput>(null);
   const [showPassword, setShowPassword] = useState(false);
@@ -56,7 +58,7 @@ export default function AccountScreen({ initialMode = "login" }: { initialMode?:
     failed?: boolean;
   }>();
   const [profileRetry, setProfileRetry] = useState(0);
-  const verifiedUserId = user?.phoneVerifiedAt ? user.id : undefined;
+  const verifiedUserId = !initialMode && user?.phoneVerifiedAt ? user.id : undefined;
   const loadedProfile = profileResult?.userId === verifiedUserId ? profileResult : undefined;
   const profile = loadedProfile?.profile ?? null;
 
@@ -94,12 +96,10 @@ export default function AccountScreen({ initialMode = "login" }: { initialMode?:
       Keyboard.dismiss();
       setError("");
       try {
-        const account = await dispatch(logIn({ mode, phone: phone.trim(), password })).unwrap();
-        accountDebug("auth.completed", { mode, phoneVerified: Boolean(account.phoneVerifiedAt) });
+        await dispatch(logIn({ mode, phone: phone.trim(), password })).unwrap();
+        accountDebug("auth.completed", { mode });
         resetForm();
         setShowPassword(false);
-        if (mode === "signup" && !account.phoneVerifiedAt) await sendCode();
-        if (account.phoneVerifiedAt) router.replace("/(tabs)");
       } catch (reason: unknown) {
         accountDebug("auth.failed", { mode });
         setError(accountErrorMessage(reason, "ورود انجام نشد."));
@@ -139,7 +139,6 @@ export default function AccountScreen({ initialMode = "login" }: { initialMode?:
         await dispatch(verifyPhone(code)).unwrap();
         accountDebug("verification.confirmed");
         resetForm();
-        router.replace("/(tabs)");
       } catch (reason: unknown) {
         accountDebug("verification.confirm_failed");
         setError(accountErrorMessage(reason, "کد تأیید نشد."));
@@ -187,10 +186,12 @@ export default function AccountScreen({ initialMode = "login" }: { initialMode?:
     </View>
   ) : null;
 
+  if (initialMode && canEnterApp(account)) return <Redirect href="/(tabs)" />;
+
   return (
     <AccountScrollView pageStyle={styles.page} contentStyle={styles.content}>
       <View style={styles.topBar}>
-        <Pressable accessibilityRole="button" accessibilityLabel="بازگشت" onPress={() => (router.canGoBack() ? router.back() : router.replace(user?.phoneVerifiedAt ? "/(tabs)" : "/login"))} style={styles.back}>
+        <Pressable accessibilityRole="button" accessibilityLabel="بازگشت" onPress={() => (router.canGoBack() ? router.back() : router.replace(user ? "/(tabs)" : "/login"))} style={styles.back}>
           <Ionicons name="arrow-forward" size={20} color={theme.colors.text} />
         </Pressable>
         <Text style={styles.brand}>
@@ -203,23 +204,27 @@ export default function AccountScreen({ initialMode = "login" }: { initialMode?:
         <View style={styles.heroIcon}>
           <Ionicons name={user ? (user.phoneVerifiedAt ? "fitness-outline" : "shield-checkmark-outline") : "barbell-outline"} size={30} color={theme.colors.onPrimary} />
         </View>
-        <Text style={styles.title}>{user ? (user.phoneVerifiedAt ? "پروفایل تمرینت" : "تأیید شمارهٔ همراه") : mode === "login" ? "خوش برگشتی!" : "حساب المپیک بساز"}</Text>
+        <Text style={styles.title}>{user ? (user.phoneVerifiedAt ? "پروفایل تمرینت" : "حساب المپیک") : mode === "login" ? "خوش برگشتی!" : "حساب المپیک بساز"}</Text>
         {!user && <Text style={styles.description}>{mode === "login" ? "وارد شو و تمرینت را ادامه بده." : "با شمارهٔ همراهت ثبت‌نام کن."}</Text>}
       </View>
       {busy || status === "loading" ? (
         <ActivityIndicator color={theme.colors.primary} />
       ) : user && !user.phoneVerifiedAt ? (
         <View style={styles.panel}>
-          <Text style={styles.text}>کد ۶ رقمی شمارهٔ {user.phoneE164}</Text>
-          <Text style={styles.description}>کد تأیید آزمایشی در ترمینال API نمایش داده می‌شود و ۱۰ دقیقه اعتبار دارد.</Text>
-          <InputOTP accessibilityLabel="کد تأیید شش‌رقمی" onChangeText={verification.handleChange("code")} slotStyle={styles.codeSlot} value={verification.values.code} disabled={verification.isSubmitting} />
+          <Text style={styles.text}>شمارهٔ همراه: {user.phoneE164}</Text>
+          {__DEV__ && (
+            <>
+              <Text style={styles.description}>کد تأیید آزمایشی در ترمینال API نمایش داده می‌شود و ۱۰ دقیقه اعتبار دارد.</Text>
+              <InputOTP accessibilityLabel="کد تأیید شش‌رقمی" onChangeText={verification.handleChange("code")} slotStyle={styles.codeSlot} value={verification.values.code} disabled={verification.isSubmitting} />
+              <Button loading={verification.isSubmitting} disabled={verification.values.code.length !== 6} onPress={() => void verification.submitForm()}>
+                تأیید آزمایشی شماره
+              </Button>
+              <Pressable accessibilityRole="button" disabled={verification.isSubmitting} onPress={() => void sendCode()}>
+                <Text style={styles.link}>دریافت کد آزمایشی</Text>
+              </Pressable>
+            </>
+          )}
           {feedback}
-          <Button loading={verification.isSubmitting} disabled={verification.values.code.length !== 6} onPress={() => void verification.submitForm()}>
-            تأیید شماره
-          </Button>
-          <Pressable accessibilityRole="button" disabled={verification.isSubmitting} onPress={() => void sendCode()}>
-            <Text style={styles.link}>دریافت کد جدید</Text>
-          </Pressable>
           <Button variant="outline" disabled={verification.isSubmitting} onPress={() => void logout()}>
             خروج از حساب
           </Button>

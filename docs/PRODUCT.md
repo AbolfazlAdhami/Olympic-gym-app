@@ -9,7 +9,7 @@ Exercise reference apps show movements but often do not connect them to personal
 ## Product promise
 Help users understand what to train, execute it, log it, and make informed progress—with transparent rules and AI assistance grounded in trusted app data.
 
-The existing Myket app is already in use. The next release introduces phone accounts and a smaller remote-media build, using the existing GitHub media temporarily if device checks pass, then moving to VPS storage as needed. Exercise browsing/search/details remain free without an account. Each verified account can receive one validated AI-assisted program for free; subsequent programs and tracking features are subscription features. See [the feature plan](FEATURE_PLAN.md) for the access matrix.
+The existing Myket app is already in use. The next release introduces phone accounts and a smaller remote-media build, using the existing GitHub media temporarily if device checks pass, then moving to VPS storage as needed. V1 users sign in with a phone number and password to browse and search exercises and open exercise details for free. Production SMS verification and one free, validated AI-assisted program per verified account are planned for later releases. Subsequent programs and tracking features require a subscription. See [the feature plan](FEATURE_PLAN.md) for the access matrix.
 
 ## Personas
 - Beginner: needs a simple safe program, technique cues, and confidence.
@@ -19,7 +19,7 @@ The existing Myket app is already in use. The next release introduces phone acco
 
 ## Core user journeys
 ### Onboarding
-1. Create account or use supported guest experience.
+1. Sign up or sign in with a phone number and password to enter the app. In the later program flow, verify your phone number before setting up the fitness profile.
 2. Set age range (avoid collecting exact age if not necessary), height/weight optionally, training experience, goal, available days, session duration, equipment, preferences, and limitations.
 3. Review data/privacy and optional AI processing consent.
 4. Generate program.

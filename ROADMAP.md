@@ -18,7 +18,7 @@ This is the short entry checklist for M1, not a separate feature milestone that 
 
 ## M1 — API, phone accounts and smaller app delivery
 
-**Goal:** A user can create an account, and a smaller app can browse free exercises with temporary GitHub-hosted media.
+**Goal:** In V1, users sign up or sign in with a phone number and password before using the main mobile app. Signed-in users can browse exercises for free in the smaller app, which uses temporary GitHub-hosted media. SMS verification is planned for a later release.
 
 ### API and identity
 
@@ -30,8 +30,8 @@ This is the short entry checklist for M1, not a separate feature milestone that 
 - [x] Verify that the mobile signup and sign-in forms remain usable with the keyboard open in Expo. Confirmed by the project owner.
 - [ ] Verify keyboard scrolling and focus transitions on both the Android emulator and iOS.
 - [x] Add versioned API routes, request DTO validation, development Swagger docs, and automated coverage for session rotation/revocation, terminal-code expiry and reuse, profile ownership and validation errors.
-- [ ] Decide launch countries and SMS provider. Implement production phone verification, account recovery and production abuse controls, then verify the complete flow on Android.
-- [ ] Reconcile the mobile access guard with the planned guest catalog. The catalog API is public, and the current mobile exercise screens require a verified account.
+- [x] Admit signed-in users immediately after phone/password signup or sign-in, including to the main tabs and exercise detail routes. Keep terminal verification optional in development account settings.
+- [ ] Verify on Android that a new account can enter the app after signup, a returning user can sign in with a phone number and password, and signed-in users can browse exercises without a subscription. Check that signed-out users are routed to sign-in when opening a protected tab or exercise link.
 - [ ] Define and verify what happens to existing device-local profiles and favorites on update. The new mobile source no longer reads the former SQLite data.
 
 ### Catalog and media migration
@@ -43,7 +43,12 @@ This is the short entry checklist for M1, not a separate feature milestone that 
 - [ ] Release in stages: verify remote catalog/media while the existing bundle is available; measure size, traffic, error rates and load performance; only then ship a smaller build without bundled GIFs/images. Keep rollback to the last compatible release.
 - [ ] Test switching the configurable media base URL to VPS storage without changing exercise IDs. See the migration trigger below.
 
-**Exit:** Phone accounts work end to end; every free exercise resolves to published metadata and reachable media; the smaller Myket build passes device checks and the previous release remains recoverable. Browsing does not require a subscription.
+**Exit:** Phone/password signup and sign-in work end to end. Signed-in users can browse all exercises without a subscription or an SMS code. Every exercise resolves to published metadata and reachable media, the smaller Myket build passes device checks, and the previous release remains recoverable.
+
+### Post-V1 account security
+
+- [ ] Decide launch countries and select an SMS provider. Implement production SMS verification and abuse controls, then verify the flow on Android, including for accounts created in V1.
+- [ ] Implement production account recovery and verify the recovery flow on Android.
 
 ## M2 — Fitness profile and one free AI-assisted program
 

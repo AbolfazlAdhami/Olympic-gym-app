@@ -41,7 +41,7 @@ Create `.env.example` with names and safe placeholders. Validate required variab
 
 ## Mobile account diagnostics
 
-When testing signup or login, look for `[Olympic auth]` in the Expo development console. If `form.submitted` appears without `form.validated`, check the form validation messages. API logs show the request stage and HTTP status. For API rejection responses, the log can also show a request ID and known validation field names. Check `session.saved` and the verification events to distinguish account creation from the next step. These logs are development-only and exclude credentials, phone numbers, request and response bodies, and tokens.
+When testing signup or login, look for `[Olympic auth]` in the Expo development console. If `form.submitted` appears without `form.validated`, check the form validation messages. API logs show the request stage and HTTP status. For API rejection responses, the log can also show a request ID and known validation field names. Check `session.saved` to confirm that the app stored the session and can open the main tabs. For optional terminal-code testing, open account settings in a development build and check the verification events. These logs are development-only and exclude credentials, phone numbers, request and response bodies, and tokens.
 
 The web app runs on `http://localhost:3000` and calls the API at `http://127.0.0.1:3001/api/v1` from the web server. For a physical phone running Expo on the same local network, set `EXPO_PUBLIC_API_BASE_URL` to `http://<computer-LAN-IP>:3001` without `/api/v1` and restart Expo after an environment change.
 

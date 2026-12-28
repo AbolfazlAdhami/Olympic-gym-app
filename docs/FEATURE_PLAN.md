@@ -12,9 +12,9 @@ The repository's media source is about **125 MB of GIFs** and **11 MB of images*
 
 | Access | Proposed features | Account required? |
 | --- | --- | --- |
-| Free without account | Browse/search/filter exercises; read Persian details and view images/GIFs | No |
-| Free with account | One AI-assisted training program, its preview and access to that saved program; account and subscription management | Verified account |
-| Premium | New programs after the first one; workout/weight logging and sync; sleep/food habits, nutrition, progress and ongoing AI coaching as each feature ships | Yes, active server-verified entitlement |
+| Free in V1 | Browse, search and filter exercises, read Persian details and view images/GIFs. Manage the account. | Signed-in account |
+| Planned free | Generate one AI-assisted training program, preview it and access the saved program. Manage the subscription. | Signed-in, phone-verified account |
+| Premium | New programs after the first one; workout/weight logging and sync; sleep/food habits, nutrition, progress and ongoing AI coaching as each feature ships | Signed-in, phone-verified account with an active server-verified entitlement |
 
 Count the free allowance on the API per verified account, not per device or app install. A failed, timed-out or invalid generation does not spend it. Treat the first successfully generated, reviewable program as the proposed count point; the edit/regenerate policy still needs a decision. A user should retain read access to an already generated program when the subscription expires. The existing local favorites already work in the published app; their future entitlement and migration are a separate decision. Do not silently remove saved favorites during an update.
 
@@ -37,11 +37,10 @@ Count the free allowance on the API per verified account, not per device or app 
 ## Proposed rollout journey
 
 1. An existing user updates the app without losing local favorites or access to the exercise library. The smaller build fetches the published catalog and temporarily loads media from a pinned GitHub release. Recently viewed exercises stay in a bounded cache; the first view of an uncached exercise requires internet.
-2. Anyone can browse exercise search/details/media without signing in or paying. A verified account receives one free AI-assisted program.
-3. The user signs up with a phone number and verifies possession through the selected SMS flow. The exact password/OTP combination for later sign-in remains a product decision.
-4. The user enters fitness data and requests the free program. A server-side AI provider proposes/explains it; deterministic rules validate schedule, workload and every catalog ID before the user reviews and activates it.
-5. A Myket subscription unlocks subsequent programs. Later releases add premium offline workout/weight logging and safe sync, followed by sleep/food habits and progress.
-6. Once the records and evaluations are reliable, the AI coach can explain or suggest changes with consent and user review.
+2. The user signs up or signs in with a phone number and password, then immediately enters the free exercise library. Production SMS verification follows in a later release.
+3. The user enters fitness data and requests the free program. A server-side AI provider proposes and explains it. Deterministic rules validate schedule, workload and every catalog ID before the user reviews and activates it.
+4. A Myket subscription unlocks subsequent programs. Later releases add premium offline workout/weight logging and safe sync, followed by sleep/food habits and progress.
+5. Once the records and evaluations are reliable, the AI coach can explain or suggest changes with consent and user review.
 
 ## Boundaries and data ownership
 
@@ -57,7 +56,7 @@ Count the free allowance on the API per verified account, not per device or app 
 
 | Decision | Working proposal | Needed to finalize |
 | --- | --- | --- |
-| Phone sign-in | Verify phone at signup; then support password, OTP, or both according to product choice | Launch country, SMS provider, desired sign-in methods, recovery flow and SMS budget |
+| Phone sign-in | Phone number and password for V1 signup and sign-in. Add SMS verification after V1. | SMS provider, supported countries, recovery flow and SMS budget |
 | Phone format | Store normalized international numbers; present a country-aware input | Initial countries and whether international signup is allowed |
 | Media hosting | Test public GitHub raw URLs on target devices; use immutable release paths and a replaceable base URL; cache recent entries | Traffic/reliability threshold for VPS, host capacity, domain, bandwidth budget and cache size |
 | Free program | One successfully generated, validated AI-assisted plan per verified account; invalid/failed requests are free to retry | Whether user edits or a requested regeneration consume another plan |

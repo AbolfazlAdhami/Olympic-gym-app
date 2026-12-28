@@ -8,6 +8,7 @@ import { Provider } from "react-redux";
 import { ModeProvider } from "../providers/mode-provider";
 import { store, useAppDispatch, useAppSelector } from "../store";
 import { loadAccount } from "../features/account/account.slice";
+import { canEnterApp } from "../features/account/account-access";
 import { useThemedStyles, type AppTheme } from "../styles/useThemedStyles";
 
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
@@ -25,7 +26,8 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 
 function AppLayout() {
   const dispatch = useAppDispatch();
-  const { user, status } = useAppSelector((state) => state.account);
+  const account = useAppSelector((state) => state.account);
+  const sessionLoaded = account.status === "ready" || account.status === "error";
   useEffect(() => {
     void dispatch(loadAccount());
   }, [dispatch]);
@@ -41,16 +43,16 @@ function AppLayout() {
   return (
     <View style={styles.root}>
       <StatusBar style="auto" />
-      {fontsLoaded || fontError ? (
+      {(fontsLoaded || fontError) && sessionLoaded ? (
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: background } }}>
           <Stack.Screen name="index" />
           <Stack.Screen name="onboarding" />
           <Stack.Screen name="login" />
           <Stack.Screen name="register" />
-          <Stack.Screen name="account" />
-          <Stack.Protected guard={status === "ready" && !!user?.phoneVerifiedAt}>
+          <Stack.Protected guard={canEnterApp(account)}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="exercise/[id]" />
+            <Stack.Screen name="account" />
           </Stack.Protected>
         </Stack>
       ) : (

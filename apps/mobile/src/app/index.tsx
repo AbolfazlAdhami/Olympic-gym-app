@@ -2,12 +2,14 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import { Redirect } from "expo-router";
+import { canEnterApp } from "../features/account/account-access";
 import { loadAccount } from "../features/account/account.slice";
 import { useAppDispatch, useAppSelector } from "../store";
 
 export default function EntryScreen() {
   const [seen, setSeen] = useState<boolean | null>(null);
-  const { user, status } = useAppSelector((state) => state.account);
+  const account = useAppSelector((state) => state.account);
+  const { status } = account;
   const dispatch = useAppDispatch();
   useEffect(() => {
     let active = true;
@@ -37,7 +39,6 @@ export default function EntryScreen() {
         </Pressable>
       </View>
     );
-  if (!seen) return <Redirect href="/onboarding" />;
-  if (!user) return <Redirect href="/login" />;
-  return <Redirect href={user.phoneVerifiedAt ? "/(tabs)" : "/account"} />;
+  if (canEnterApp(account)) return <Redirect href="/(tabs)" />;
+  return <Redirect href={seen ? "/login" : "/onboarding"} />;
 }

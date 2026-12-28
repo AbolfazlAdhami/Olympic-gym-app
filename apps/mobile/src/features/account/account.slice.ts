@@ -8,7 +8,7 @@ export const logIn = createAsyncThunk("account/authenticate", ({ mode, phone, pa
 export const verifyPhone = createAsyncThunk("account/verifyPhone", confirmPhoneVerification);
 export const logOut = createAsyncThunk("account/logOut", signOut);
 
-interface AccountState {
+export interface AccountState {
   user: AccountUser | null;
   status: "idle" | "loading" | "ready" | "error";
 }

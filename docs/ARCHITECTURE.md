@@ -45,7 +45,7 @@ Client -> API AI orchestration -> identify user intent -> authorize tools -> ret
 PostgreSQL is canonical for account, subscription entitlement, free-program allowance, profile, program, session and nutrition records. Published exercise metadata has one immutable, versioned release; decide whether its canonical authoring store is PostgreSQL or reviewed JSON before implementation. Public images/GIFs may temporarily be read from commit-pinned GitHub files if reachable and reliable, then move to HTTPS VPS storage through a configurable media base URL. Mobile SQLite is a cache, not a competing catalog authority. Preserve stable IDs across releases and define manifest, checksums and rollback.
 
 ## Free and premium boundary
-- Public catalog search/details/media do not require sign-in or subscription.
+- V1 mobile exercise browsing, search and details require a signed-in account and are available on the free tier. The catalog API and media delivery remain public. Phone verification is required by the fitness profile API.
 - A verified account receives one AI-assisted program. The API atomically checks and records this allowance; failed generation does not consume it.
 - Additional programs and later workout, habit, nutrition, analytics and coach operations require a server-verified Myket entitlement. Verify store purchase status on the API and reconcile renewal/expiry/refund; never trust a client-side premium flag.
 - Decide read access to existing user records after expiry before launch, and do not silently remove current local favorites.

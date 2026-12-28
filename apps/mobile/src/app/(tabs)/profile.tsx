@@ -18,13 +18,13 @@ export default function ProfileScreen() {
         <View style={styles.panel}>
           <View style={styles.panelGlow} />
           <View style={styles.avatar}><Ionicons color={theme.colors.primary} name="person-outline" size={38} /></View>
-          <Text style={styles.status}>{user ? (user.phoneVerifiedAt ? "حساب تأییدشده" : "در انتظار تأیید شماره") : "مسیر شخصی تو"}</Text>
+          <Text style={styles.status}>حساب المپیک</Text>
           <Text style={styles.heading}>{user ? user.phoneE164 : "حساب المپیک"}</Text>
           <Text style={styles.description}>
-            {user ? (user.phoneVerifiedAt ? "برای دیدن و ویرایش اطلاعاتت وارد حساب شو." : "شمارهٔ همراهت را در صفحهٔ حساب تأیید کن.") : "با شمارهٔ همراه و رمز عبور حساب بساز یا وارد شو."}
+            {user?.phoneVerifiedAt ? "اطلاعات تمرینت را در صفحهٔ حساب ببین و ویرایش کن." : "شمارهٔ همراهت را ببین و حسابت را مدیریت کن."}
           </Text>
           <Pressable accessibilityRole="button" onPress={() => router.push("/account")} style={styles.button}>
-            <Text style={styles.buttonText}>{user ? "مدیریت حساب  ←" : "ورود یا ساخت حساب  ←"}</Text>
+            <Text style={styles.buttonText}>مدیریت حساب  ←</Text>
           </Pressable>
         </View>
         <View style={styles.info}><Ionicons name="shield-checkmark-outline" size={20} color={theme.colors.primary} /><Text style={styles.note}>اطلاعات حساب از API بارگذاری می‌شوند.</Text></View>

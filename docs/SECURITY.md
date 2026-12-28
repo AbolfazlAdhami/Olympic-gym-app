@@ -20,7 +20,7 @@
 ## Subscriptions and free allowance
 - Verify Myket purchases on the server and keep entitlement state tied to the authenticated user. Reconcile renewal, expiry, cancellation and refunds; do not trust a mobile premium flag.
 - One free AI-assisted program is an account-scoped allowance. Check and consume it atomically only after a valid, persisted program is generated; retries and concurrent requests must not create extra free plans or lose the allowance on failures.
-- Free exercise catalog routes remain public. Apply access checks to every premium API operation, not just the screen or navigation.
+- V1 mobile exercise browsing requires sign-in. Catalog API routes and published media remain public. The fitness profile API requires phone verification. Enforce premium access checks on every premium API operation.
 
 ## Fitness data privacy
 - Collect the minimum data needed.
