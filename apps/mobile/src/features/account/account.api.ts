@@ -18,6 +18,7 @@ export interface ProfileInput {
   name: string;
   age: number;
   heightCm: number;
+  weightKg?: number | null;
   experience: "beginner" | "intermediate" | "advanced";
   goal: "muscle_gain" | "fat_loss" | "strength" | "general_fitness";
 }
@@ -90,7 +91,7 @@ export async function authenticate(mode: "signup" | "login", phone: string, pass
   return result.user;
 }
 
-async function authenticatedRequest<T>(path: string, method: string, body?: unknown): Promise<T> {
+export async function authenticatedRequest<T>(path: string, method: string, body?: unknown): Promise<T> {
   const account = await currentAccount();
   const accessToken = await SecureStore.getItemAsync(ACCESS_KEY);
   if (!account || !accessToken) throw new Error("برای ادامه دوباره وارد حساب شوید.");

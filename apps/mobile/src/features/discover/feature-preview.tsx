@@ -26,7 +26,7 @@ export function FeaturePreview({ feature, fallback, signedIn }: { feature: Featu
           <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={styles.icon}>
             <Ionicons name={page.icon} color={theme.colors.primaryText} size={29} />
           </View>
-          <Text style={styles.preview}>در حال توسعه</Text>
+          {feature !== "programs" && feature !== "progress" ? <Text style={styles.preview}>در حال توسعه</Text> : null}
           <Text accessibilityRole="header" style={styles.title}>{page.title}</Text>
           <Text style={styles.text}>{page.description}</Text>
         </View>
@@ -40,10 +40,17 @@ export function FeaturePreview({ feature, fallback, signedIn }: { feature: Featu
           ))}
         </View>
 
-        {feature === "programs" && signedIn && (
-          <Link href="/(tabs)/exercises" asChild>
+        {feature === "programs" && (
+          <Link href={signedIn ? "/program" : "/register"} asChild>
             <Pressable accessibilityRole="link" style={({ pressed }) => [styles.action, pressed && styles.pressed]}>
-              <Text style={styles.actionText}>مشاهدهٔ کتابخانهٔ حرکت‌ها</Text>
+              <Text style={styles.actionText}>{signedIn ? "برنامهٔ تمرینی من" : "ثبت‌نام"}</Text>
+            </Pressable>
+          </Link>
+        )}
+        {feature === "progress" && (
+          <Link href={signedIn ? "/weight-progress" : "/register"} asChild>
+            <Pressable accessibilityRole="link" style={({ pressed }) => [styles.action, pressed && styles.pressed]}>
+              <Text style={styles.actionText}>{signedIn ? "روند وزن من" : "ثبت‌نام"}</Text>
             </Pressable>
           </Link>
         )}

@@ -1,0 +1,9 @@
+model ProfileWeightEntry {
+  userId   String      @map("user_id") @db.Uuid
+  profile  UserProfile @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  day      DateTime    @db.Date
+  weightKg Int         @map("weight_kg") @db.SmallInt
+
+  @@id([userId, day])
+  @@map("profile_weight_entries")
+}

@@ -7,9 +7,10 @@ import { ProfileModule } from "./users/profile.module.js";
 import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { APP_GUARD } from "@nestjs/core";
 import { StaffModule } from "./staff/staff.module.js";
+import { MemberProgramModule } from "./programs/member-program.module.js";
 
 @Module({
-  imports: [PrismaModule, HealthModule, CatalogModule, AuthModule, ProfileModule, StaffModule, ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }])],
+  imports: [PrismaModule, HealthModule, CatalogModule, AuthModule, ProfileModule, StaffModule, MemberProgramModule, ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }])],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}

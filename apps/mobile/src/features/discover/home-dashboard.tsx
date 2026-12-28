@@ -73,14 +73,14 @@ export function HomeDashboard({ signedIn }: { signedIn: boolean }) {
         </Link>
 
         <View style={styles.features}>
-          <Text accessibilityRole="header" style={styles.sectionTitle}>پیش‌نمایش امکانات</Text>
+          <Text accessibilityRole="header" style={styles.sectionTitle}>برنامه و پیگیری</Text>
           <View style={styles.grid}>
             {homeFeatures.map((feature) => {
               const page = featurePages[feature];
               return (
                 <Link
                   key={feature}
-                  href={{ pathname: "/preview/[feature]", params: { feature } }}
+                  href={signedIn && feature === "programs" ? "/program" : signedIn && feature === "progress" ? "/weight-progress" : { pathname: "/preview/[feature]", params: { feature } }}
                   asChild
                 >
                   <Pressable accessibilityRole="link" style={({ pressed }) => [styles.tile, pressed && styles.pressed]}>

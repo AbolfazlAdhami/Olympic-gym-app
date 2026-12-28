@@ -1,0 +1,11 @@
+model MemberProgram {
+  userId         String   @id @map("user_id") @db.Uuid
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title          String   @db.VarChar(100)
+  catalogRelease String   @map("catalog_release") @db.Char(40)
+  exercises      Json
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("member_programs")
+}

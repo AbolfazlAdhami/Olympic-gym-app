@@ -1,8 +1,9 @@
-import { Body, Controller, Get, Put, Req, UnauthorizedException, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Put, Req, UnauthorizedException, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
 import { SessionGuard } from "../auth/auth.controller.js";
 import { ProfileService } from "./profile.service.js";
 import { SaveProfileDto } from "./dto/save-profile.dto.js";
+import { SaveWeightDto } from "./dto/save-weight.dto.js";
 
 type ProfileRequest = { user?: { id: string } };
 
@@ -29,5 +30,20 @@ export class ProfileController {
   save(@Req() request: ProfileRequest, @Body() body: SaveProfileDto) {
     if (!request.user) throw new UnauthorizedException();
     return this.profile.save(request.user.id, body);
+  }
+
+  @Get("weight")
+  @ApiOperation({ summary: "Read current weight and the 30 latest daily entries" })
+  weightProgress(@Req() request: ProfileRequest) {
+    if (!request.user) throw new UnauthorizedException();
+    return this.profile.getWeightProgress(request.user.id);
+  }
+
+  @Put("weight")
+  @HttpCode(204)
+  @ApiOperation({ summary: "Record or correct today's weight and update the current profile weight" })
+  saveWeight(@Req() request: ProfileRequest, @Body() body: SaveWeightDto) {
+    if (!request.user) throw new UnauthorizedException();
+    return this.profile.saveWeight(request.user.id, body.weightKg);
   }
 }

@@ -13,7 +13,6 @@ export default function FeaturesScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.heading}>
           <Text accessibilityRole="header" style={styles.title}>امکانات المپیک</Text>
-          <Text style={styles.description}>پیش‌نمایش بخش‌های در حال توسعه</Text>
         </View>
 
         {Object.keys(featurePages).filter(isFeaturePageId).map((id) => {

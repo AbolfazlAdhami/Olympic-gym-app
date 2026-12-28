@@ -44,7 +44,36 @@ In local development, OpenAPI documentation is available at `http://localhost:30
 | `POST /api/v1/auth/verification/request` | Authenticated account requests a dev-only terminal code |
 | `POST /api/v1/auth/verification/confirm` | Authenticated account submits `{ "code": "123456" }` |
 | `GET /api/v1/users/me/profile` | Verified account reads its fitness profile |
-| `PUT /api/v1/users/me/profile` | Verified account saves `{ "name", "age", "heightCm", "experience", "goal" }` |
+| `PUT /api/v1/users/me/profile` | Verified account saves name, age, height, experience, goal, and optional `weightKg`. Omit it to keep the saved weight or send `null` to clear it. |
+| `GET /api/v1/users/me/profile/weight` | Return the verified member's current weight and up to 30 daily readings, newest first |
+| `PUT /api/v1/users/me/profile/weight` | Save a whole-kilogram reading for the current Tehran calendar day and update the profile. Requires a completed profile. |
+| `GET /api/v1/users/me/program` | Verified member reads their manual program or receives `null` |
+| `PUT /api/v1/users/me/program` | Verified member saves one program with a title and exercise rows containing `exerciseId`, `day`, `sets`, and `reps` |
+
+### Upgrade an existing local database for member programs
+
+Apply the additive upgrade to the local database configured in `apps/api/.env`, then regenerate the client and restart the API.
+
+```sh
+npm exec -w @gym-app/api -- prisma db execute --file prisma/upgrades/20261228-member-programs.sql
+npm run generate -w @gym-app/api
+npm run dev:api
+```
+
+The upgrade requires the existing `users` table. It adds a separate `member_programs` table keyed by user ID. Apply it once to an existing database or use the schema setup above for a fresh local database. Removing the table discards member programs, so back up saved programs before a rollback that drops it.
+
+### Upgrade an existing local database for profile weight
+
+Add the nullable column to the local database configured in `apps/api/.env`, then regenerate the client and restart the API. Existing profiles start with no recorded weight.
+
+```sh
+npm exec -w @gym-app/api -- prisma db execute --file prisma/upgrades/20261229-profile-weight.sql
+npm exec -w @gym-app/api -- prisma db execute --file prisma/upgrades/20261229-profile-weight-history.sql
+npm run generate -w @gym-app/api
+npm run dev:api
+```
+
+The history upgrade starts with an empty history. Current weights saved before the upgrade remain visible. Recording weight from the profile or progress screen replaces the reading for that calendar day. Clearing the current profile weight preserves its historical readings.
 
 Signup and login return `user`, `accessToken`, `refreshToken`, and `expiresIn` within the normal API envelope. Tokens are random values stored as SHA-256 digests on the server; access lasts 30 minutes and refresh lasts 30 days. Account requests have per-process IP rate limits. The terminal code is bound to the signed-in user and held only in this API process; restarting the process loses outstanding codes. Only set `PHONE_VERIFICATION_DRIVER=terminal` with `NODE_ENV=development`. On the mobile screen, sign up, find `code=...` in the API terminal, enter it, then fill in name, age, height in centimeters, experience (`beginner`, `intermediate`, `advanced`) and goal (`muscle_gain`, `fat_loss`, `strength`, `general_fitness`). Configure HTTPS and shared rate limiting before exposing the API beyond a single trusted development instance. Password reset and phone-number recovery require a future SMS verification flow. The mobile account screen needs `EXPO_PUBLIC_API_BASE_URL` set to the API origin; its tokens use OS secure storage. The new mobile source no longer reads its former SQLite profile or favorites.
 

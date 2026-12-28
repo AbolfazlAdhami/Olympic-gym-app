@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, type PropsWithChildren } from "react";
+import { useCallback, useEffect, useRef, useState, type PropsWithChildren } from "react";
 import { useFormik, type FormikErrors } from "formik";
 import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type TextInput, type ViewStyle } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Redirect, useRouter } from "expo-router";
+import { Link, Redirect, useFocusEffect, useRouter } from "expo-router";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { InputOTP } from "../components/ui/input-otp";
@@ -12,7 +12,8 @@ import { loadAccountProfile, requestPhoneVerification, saveAccountProfile, type 
 import { canEnterApp } from "../features/account/account-access";
 import { accountDebug } from "../features/account/account.debug";
 import { accountErrorMessage } from "../features/account/account-errors";
-import { profileFormValues, profilePayload, validateProfile } from "../features/account/profile-form";
+import { profileFormValues, profileMetrics, profilePayload, validateProfile } from "../features/account/profile-form";
+import { ProfileMetricSlider } from "../features/account/profile-metric-slider";
 import { logIn, logOut, verifyPhone } from "../features/account/account.slice";
 import { useAppDispatch, useAppSelector } from "../store";
 import { useThemedStyles, type AppTheme } from "../styles/useThemedStyles";
@@ -62,8 +63,10 @@ export default function AccountScreen({ initialMode }: { initialMode?: "signup" 
   const loadedProfile = profileResult?.userId === verifiedUserId ? profileResult : undefined;
   const profile = loadedProfile?.profile ?? null;
 
+  useFocusEffect(useCallback(() => { setProfileRetry((current) => current + 1); }, []));
+
   useEffect(() => {
-    if (!verifiedUserId) return;
+    if (!verifiedUserId || profileRetry === 0) return;
     let active = true;
     void loadAccountProfile()
       .then((saved) => {
@@ -118,10 +121,12 @@ export default function AccountScreen({ initialMode }: { initialMode?: "signup" 
     enableReinitialize: true,
     validate: validateProfile,
     async onSubmit(values, { resetForm }) {
-      if (!verifiedUserId) return;
+      const payload = profilePayload(values);
+      if (!verifiedUserId || !payload) return;
       setError("");
       try {
-        const saved = await saveAccountProfile(profilePayload(values));
+        const { weightKg, ...fields } = payload;
+        const saved = await saveAccountProfile(weightKg === (profile?.weightKg ?? null) ? fields : payload);
         setProfileResult({ userId: verifiedUserId, profile: saved });
         resetForm({ values: profileFormValues(saved) });
       } catch (reason: unknown) {
@@ -264,38 +269,48 @@ export default function AccountScreen({ initialMode }: { initialMode?: "signup" 
             variant="outline"
             value={profileForm.values.name}
           />
-          <View style={styles.metrics}>
-            <View style={styles.metric}>
-              <Text style={styles.fieldLabel}>قد (سانتی‌متر)</Text>
-              <Input
-                accessibilityLabel="قد به سانتی‌متر"
-                keyboardType="number-pad"
-                onChangeText={profileForm.handleChange("heightCm")}
-                onBlur={profileForm.handleBlur("heightCm")}
-                error={profileForm.touched.heightCm ? profileForm.errors.heightCm : undefined}
-                disabled={profileForm.isSubmitting}
-                placeholder="۱۷۵"
-                inputStyle={styles.inputText}
-                variant="outline"
-                value={profileForm.values.heightCm}
-              />
-            </View>
-            <View style={styles.metric}>
-              <Text style={styles.fieldLabel}>سن</Text>
-              <Input
-                accessibilityLabel="سن"
-                keyboardType="number-pad"
-                onChangeText={profileForm.handleChange("age")}
-                onBlur={profileForm.handleBlur("age")}
-                error={profileForm.touched.age ? profileForm.errors.age : undefined}
-                disabled={profileForm.isSubmitting}
-                placeholder="۲۵"
-                inputStyle={styles.inputText}
-                variant="outline"
-                value={profileForm.values.age}
-              />
-            </View>
-          </View>
+          <ProfileMetricSlider
+            label="سن"
+            unit="سال"
+            {...profileMetrics.age}
+            value={profileForm.values.age}
+            disabled={profileForm.isSubmitting}
+            error={profileForm.touched.age ? profileForm.errors.age : undefined}
+            onChange={(value) => void profileForm.setFieldValue("age", value)}
+          />
+          <ProfileMetricSlider
+            label="قد"
+            unit="سانتی‌متر"
+            {...profileMetrics.heightCm}
+            value={profileForm.values.heightCm}
+            disabled={profileForm.isSubmitting}
+            error={profileForm.touched.heightCm ? profileForm.errors.heightCm : undefined}
+            onChange={(value) => void profileForm.setFieldValue("heightCm", value)}
+          />
+          <ProfileMetricSlider
+            label="وزن فعلی (اختیاری)"
+            unit="کیلوگرم"
+            {...profileMetrics.weightKg}
+            value={profileForm.values.weightKg}
+            disabled={profileForm.isSubmitting}
+            error={profileForm.touched.weightKg ? profileForm.errors.weightKg : undefined}
+            onChange={(value) => void profileForm.setFieldValue("weightKg", value)}
+          />
+          {profileForm.values.weightKg !== null ? (
+            <Pressable
+              accessibilityRole="button" disabled={profileForm.isSubmitting} style={styles.clearWeight}
+              onPress={() => void profileForm.setFieldValue("weightKg", null)}
+            >
+              <Text style={styles.link}>پاک‌کردن وزن فعلی</Text>
+            </Pressable>
+          ) : null}
+          {profile ? (
+            <Link href="/weight-progress" asChild>
+              <Pressable accessibilityRole="link" style={styles.clearWeight}>
+                <Text style={styles.link}>مشاهدهٔ روند وزن</Text>
+              </Pressable>
+            </Link>
+          ) : null}
           <Text style={styles.text}>سابقهٔ تمرین</Text>
           <View style={styles.choices}>
             {(
@@ -471,9 +486,8 @@ const createStyles = (theme: AppTheme) =>
     hint: { color: theme.colors.textMuted, fontFamily: "Vazirmatn_400Regular", textAlign: "right", fontSize: 12 },
     passwordToggle: { minWidth: 32, minHeight: 36, alignItems: "center", justifyContent: "center" },
     codeSlot: { borderRadius: 12, backgroundColor: theme.colors.background },
-    metrics: { flexDirection: "row", gap: 12 },
-    metric: { flex: 1, gap: 6 },
     text: { color: theme.colors.text, fontFamily: "Vazirmatn_600SemiBold", textAlign: "right" },
+    clearWeight: { minHeight: 44, justifyContent: "center", alignSelf: "flex-end" },
     inputText: { textAlign: "right", fontFamily: "Vazirmatn_400Regular" },
     choices: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8 },
     choice: { minHeight: 44, justifyContent: "center", paddingHorizontal: 13, paddingVertical: 8, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.background, borderRadius: 14 },

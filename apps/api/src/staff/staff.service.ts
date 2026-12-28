@@ -1,4 +1,5 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
+import { resolveProgramExercises } from "../programs/program-exercises.js";
+import { ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { createHash } from "node:crypto";
 import { Prisma, type StaffRole } from "../generated/prisma/client.js";
 import { AuthService } from "../auth/auth.service.js";
@@ -77,14 +78,7 @@ export class StaffService {
   }
 
   createProgram(userId: string, input: CreateStaffProgramDto) {
-    const exerciseDays = new Set<string>();
-    const exercises = input.exercises.map(({ exerciseId, day, sets, reps }) => {
-      const exercise = this.catalog.get(exerciseId);
-      const key = `${day}:${exerciseId}`;
-      if (exerciseDays.has(key)) throw new BadRequestException("Exercise duplicated on a program day");
-      exerciseDays.add(key);
-      return { exerciseId, name: exercise.name, day, sets, reps };
-    });
+    const exercises = resolveProgramExercises(this.catalog, input.exercises);
     return this.prisma.staffProgram.create({
       data: { coachId: userId, title: input.title.trim(), exercises, catalogRelease: this.catalog.release().releaseId },
       select: summary,
