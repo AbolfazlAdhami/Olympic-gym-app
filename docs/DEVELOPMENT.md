@@ -65,6 +65,12 @@ curl -fsS --get 'http://127.0.0.1:3001/api/v1/catalog/exercises' \
 3. In light and dark modes, check that card photos remain uncropped, long Persian names stay readable, and tapping a card opens the matching guide. Back navigation should return to the same search and filters.
 4. Open a few guides, then disconnect with the app still signed in. Retry the catalog and confirm that the result count, search, and filters apply to the saved guides. Reconnect and retry to restore the full catalog.
 
+## Fitness profile ruler checks
+
+With a verified test account on Android or iOS, open the fitness profile. For a new profile, check that age and height require a selection. Drag each numbered ruler in both directions and release between two ticks. The nearest tick should line up with the fixed center marker. Check both endpoints, save, and reopen the screen to confirm that the saved values are centered. With a screen reader, check that both rulers announce their selected value and respond to increase and decrease actions.
+
+Check that the optional weight ruler appears in kilograms. Save a weight, reopen the profile, and verify that the saved weight is centered. Clear the weight, save again, and verify that it reopens unset.
+
 ## Dataset changes
 - Validate dataset against schema.
 - Produce diff and report.

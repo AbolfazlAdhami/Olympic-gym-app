@@ -65,7 +65,13 @@ This is the short entry checklist for M1, not a separate feature milestone that 
 **Goal:** Every verified account can generate one useful training program for free, then review and activate it.
 
 - [x] Let verified users load and edit a basic fitness profile with name, age, height, training goal and experience.
-- [ ] Extend the fitness profile with schedule, session length, equipment, optional current/target weight, preferences and movement limitations with privacy controls.
+- [x] Use numbered RTL rulers with a fixed center marker for age and height in the mobile fitness profile. Preserve saved measurements and require explicit selection for new profiles.
+- [x] Add optional current body weight in kilograms to the fitness profile with the same ruler and a clear action.
+- [x] Open weight progress from Home and the fitness profile. Record one weight per Tehran calendar day and display recent readings and their change over time.
+- [ ] Verify on Android and PostgreSQL that a same-day weight correction updates the chart and current profile weight.
+- [x] Let a verified member open the program editor from home and save or update one manual training program with catalog exercises, training days, sets, and reps.
+- [ ] Verify on Android that a verified member can save a program, reopen it after relaunch, and edit it. Check ownership with a second member against PostgreSQL.
+- [ ] Extend the fitness profile with schedule, session length, equipment, optional target weight, preferences and movement limitations with privacy controls.
 - [ ] Define supported program templates, volume/frequency, progression and session duration rules. Keep numeric decisions deterministic.
 - [ ] Choose AI provider, consent, server-side key handling, cost/time limits and evaluation cases for program generation. The model may suggest structure and explain choices; validate every field and published exercise ID before saving.
 - [ ] Define the free allowance as **one successfully generated, reviewable program per verified account**. Make requests idempotent; failed or invalid generation does not consume the allowance. Decide whether editing the same program and regeneration count as another program.
@@ -97,7 +103,7 @@ This is the short entry checklist for M1, not a separate feature milestone that 
 
 ## M5 — Premium habits, nutrition and progress
 
-- [ ] Add daily sleep, training and meal entries, optional weight check-ins, recent history and date/time-zone rules.
+- [ ] Add daily sleep, training and meal entries, recent history and date/time-zone rules.
 - [ ] Decide simple meal notes versus a sourced food diary; add food units, serving conversion and deterministic macros only with reliable source data.
 - [ ] Show training consistency, strength and body trends with transparent calculations and missing-data states.
 - [ ] Add privacy export/deletion and retention behavior; enforce entitlements without deleting user records when a subscription expires.

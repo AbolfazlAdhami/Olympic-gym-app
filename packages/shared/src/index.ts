@@ -1,18 +1,9 @@
-export const EXERCISE_CATEGORIES = [
-  "back",
-  "cardio",
-  "chest",
-  "lower arms",
-  "lower legs",
-  "neck",
-  "shoulders",
-  "upper arms",
-  "upper legs",
-  "waist",
-] as const;
+export const EXERCISE_CATEGORIES = ["back", "cardio", "chest", "lower arms", "lower legs", "neck", "shoulders", "upper arms", "upper legs", "waist"] as const;
 
 function normalizeExerciseSearch(value: string): string {
-  return value.normalize("NFKC").toLowerCase()
+  return value
+    .normalize("NFKC")
+    .toLowerCase()
     .replace(/[يى]/g, "ی")
     .replace(/ك/g, "ک")
     .replace(/[\u0640\u064b-\u065f\u0670]/g, "")
@@ -183,4 +174,37 @@ export interface Exercise {
   gifUrl: string;
   mediaId: string;
   createdAt: string;
+}
+
+export const PROGRAM_LIMITS = { title: 100, days: 7, sets: 20, reps: 100, exercises: 70 } as const;
+
+export const PROFILE_WEIGHT_KG = { min: 20, max: 400 } as const;
+
+export interface ProgramExerciseInput {
+  exerciseId: string;
+  day: number;
+  sets: number;
+  reps: number;
+}
+
+export interface MemberProgramInput {
+  title: string;
+  exercises: ProgramExerciseInput[];
+}
+
+export interface SavedMemberProgram {
+  title: string;
+  exercises: (ProgramExerciseInput & { name: string })[];
+  updatedAt: string;
+}
+
+export interface WeightEntry {
+  day: string;
+  weightKg: number;
+}
+
+export interface WeightProgress {
+  hasProfile: boolean;
+  currentWeightKg: number | null;
+  entries: WeightEntry[];
 }

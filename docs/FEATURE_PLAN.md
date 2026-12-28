@@ -42,7 +42,7 @@ Count the free allowance on the API per verified account, not per device or app 
 4. A Myket subscription unlocks subsequent programs. Later releases add premium offline workout/weight logging and safe sync, followed by sleep/food habits and progress.
 5. Once the records and evaluations are reliable, the AI coach can explain or suggest changes with consent and user review.
 
-Home previews cover creating and saving training programs, Myket plans and payments, nutrition, habits, and progress. Each preview is labeled as in development. Program generation and saving, subscription purchases, and tracking are scheduled in the roadmap milestones.
+From home, verified members can create and edit one manual training program using published exercises. Verified members can also record daily body weight and review the trend from home. Myket plans and payments, nutrition, and habits are labeled as in development. AI-assisted program generation, subscription purchases, and tracking are scheduled in the roadmap milestones.
 
 ## Boundaries and data ownership
 

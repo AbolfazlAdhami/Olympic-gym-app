@@ -3,6 +3,10 @@
 ## Design principle
 The program engine is deterministic, explainable, testable, and separate from the LLM. AI can explain, help personalize, or propose; domain logic validates and controls program output.
 
+## Manual member program
+
+From the home screen, a phone-verified member can name one personal program, choose published exercises, and enter days, sets, and reps. Saving creates or replaces their program in a single database operation. The API resolves the exercise names and release ID from the catalog and rejects duplicate exercises on the same day. The manual program does not consume the planned AI allowance. Staff-authored programs use separate storage and permissions.
+
 ## Inputs
 - Goal: hypertrophy, strength, fat loss while maintaining strength/muscle, general fitness, recomposition (supported list to be reviewed).
 - Experience: beginner/intermediate/advanced; also consider consistency and technique readiness.
