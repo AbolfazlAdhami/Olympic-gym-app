@@ -196,14 +196,14 @@ function ExerciseGuide({ detail, onRefresh }: { detail: ExerciseDetail; onRefres
         ) : null}
       </View>
 
-      {cached ? null : <RelatedExercises id={exercise.id} mediaBaseUrl={mediaBaseUrl} />}
+      {cached ? null : <RelatedExercises exercise={exercise} mediaBaseUrl={mediaBaseUrl} />}
     </ScrollView>
   );
 }
 
 type RelatedState = { status: "loading" | "error" } | { status: "ready"; items: CatalogListItem[] };
 
-function RelatedExercises({ id, mediaBaseUrl }: { id: string; mediaBaseUrl: string }) {
+function RelatedExercises({ exercise, mediaBaseUrl }: { exercise: CatalogExercise; mediaBaseUrl: string }) {
   const [theme, styles] = useThemedStyles(createStyles);
   const router = useRouter();
   const [state, setState] = useState<RelatedState>({ status: "loading" });
@@ -211,12 +211,12 @@ function RelatedExercises({ id, mediaBaseUrl }: { id: string; mediaBaseUrl: stri
 
   useEffect(() => {
     let active = true;
-    listRelatedExercises(id).then(
+    listRelatedExercises(exercise).then(
       (items) => { if (active) setState({ status: "ready", items }); },
       () => { if (active) setState({ status: "error" }); },
     );
     return () => { active = false; };
-  }, [id, retry]);
+  }, [exercise, retry]);
 
   if (state.status === "ready" && state.items.length === 0) return null;
 

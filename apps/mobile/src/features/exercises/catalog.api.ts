@@ -120,8 +120,24 @@ export async function getCatalogExercise(id: string): Promise<CatalogExercise> {
   return { ...mapItem(exercise), instructions: exercise.instructions, secondaryMuscles: exercise.secondary_muscles };
 }
 
-export async function listRelatedExercises(id: string): Promise<CatalogListItem[]> {
-  if (!isCatalogExerciseId(id)) throw new Error("شناسهٔ تمرین نامعتبر است.");
-  const items = await get<ApiListItem[]>(`/exercises/${id}/related`);
-  return items.map(mapItem);
+export async function listRelatedExercises(source: Pick<CatalogListItem, "id" | "category" | "target" | "muscleGroup" | "equipment">): Promise<CatalogListItem[]> {
+  if (!isCatalogExerciseId(source.id)) throw new Error("شناسهٔ تمرین نامعتبر است.");
+  try {
+    const items = await get<ApiListItem[]>(`/exercises/${source.id}/related`);
+    return items.map(mapItem);
+  } catch (error) {
+    if (!(error instanceof CatalogHttpError) || error.status !== 404) throw error;
+  }
+
+  // Older API deployments expose the category list but lack the related route.
+  const { items } = await listCatalogExercises({ category: source.category, limit: 100 });
+  function rank(item: CatalogListItem): number {
+    return 4 * Number(item.target === source.target)
+      + 2 * Number(item.muscleGroup === source.muscleGroup)
+      + Number(item.equipment === source.equipment);
+  }
+  return items
+    .filter((item) => item.id !== source.id)
+    .sort((a, b) => rank(b) - rank(a) || a.id.localeCompare(b.id))
+    .slice(0, 6);
 }

@@ -47,6 +47,8 @@ The web app runs on `http://localhost:3000` and calls the API at `http://127.0.0
 
 If `request.failed` reports `stage: network` and no HTTP status appears, start the API with `npm run dev:api` and verify `curl -fsS http://127.0.0.1:3001/api/v1/health` on the host. Then open the same path via the computer's LAN IP in the phone browser. The Android Emulator can also use `http://10.0.2.2:3001/api/v1/health`.
 
+`npm run dev:api` compiles once at startup. After changing API routes, restart the running process and check `GET /api/v1/catalog/exercises/0001/related`. If an older process returns 404 for this route, the mobile app selects up to six suggestions from the first page of the exercise's category.
+
 ## Dataset changes
 - Validate dataset against schema.
 - Produce diff and report.
