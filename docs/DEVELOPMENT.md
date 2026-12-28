@@ -39,6 +39,20 @@
 ## Environment variables
 Create `.env.example` with names and safe placeholders. Validate required variables at startup. Do not include real secrets. Keep local `.env` ignored.
 
+## Mobile UI components
+
+New screens can import the primitives and their prop types from `@/components/ui`. They use the Olympic palette, spacing, and typography from the app theme.
+
+| Primitive | Props to use |
+| --- | --- |
+| `Button` | `variant`, `size`, `loading`, `disabled`, `fullWidth`, `icon`, `trailingIcon`, and native press props |
+| `Input` | `label`, `hint`, `error`, `variant`, `disabled`, `fieldStyle`, and native input props such as `keyboardType` and `onSubmitEditing` |
+| `Text` | `variant`, `tone`, and `align` alongside native text props |
+| `Card` | `variant`, token-based `padding`, and native view props |
+| `Stack` | `axis`, token-based `gap`, and native view props |
+
+Use spacing, typography, and surface colors as the default. Choose outlines when a control needs a clearer boundary, and keep focus and error states visible. Give icon-only buttons an `accessibilityLabel`. Use `loading` for asynchronous actions and forward input refs for keyboard navigation. The profile screen demonstrates composition, and the account forms exercise field errors, focus, and loading controls.
+
 ## Mobile account diagnostics
 
 When testing signup or login, look for `[Olympic auth]` in the Expo development console. If `form.submitted` appears without `form.validated`, check the form validation messages. API logs show the request stage and HTTP status. For API rejection responses, the log can also show a request ID and known validation field names. Check `session.saved` to confirm that the app stored the session and can open the main tabs. For optional terminal-code testing, open account settings in a development build and check the verification events. These logs are development-only and exclude credentials, phone numbers, request and response bodies, and tokens.

@@ -266,7 +266,6 @@ export default function AccountScreen({ initialMode }: { initialMode?: "signup" 
             disabled={profileForm.isSubmitting}
             placeholder="اسم"
             inputStyle={styles.inputText}
-            variant="outline"
             value={profileForm.values.name}
           />
           <ProfileMetricSlider
@@ -386,7 +385,6 @@ export default function AccountScreen({ initialMode }: { initialMode?: "signup" 
               error={credentials.touched.phone ? credentials.errors.phone : undefined}
               placeholder="۰۹۱۲۳۴۵۶۷۸۹"
               inputStyle={styles.inputText}
-              variant="outline"
               value={credentials.values.phone}
             />
           </View>
@@ -409,7 +407,6 @@ export default function AccountScreen({ initialMode }: { initialMode?: "signup" 
               error={credentials.touched.password ? credentials.errors.password : undefined}
               placeholder="رمز عبورت را وارد کن"
               inputStyle={styles.inputText}
-              variant="outline"
               secureTextEntry={!showPassword}
               rightComponent={
                 <Pressable accessibilityRole="button" accessibilityLabel={showPassword ? "پنهان کردن رمز عبور" : "نمایش رمز عبور"} onPress={() => setShowPassword(!showPassword)} hitSlop={6} style={styles.passwordToggle}>
@@ -437,7 +434,6 @@ export default function AccountScreen({ initialMode }: { initialMode?: "signup" 
                 error={credentials.touched.confirmPassword ? credentials.errors.confirmPassword : undefined}
                 placeholder="تکرار رمز عبور"
                 inputStyle={styles.inputText}
-                variant="outline"
                 secureTextEntry={!showPassword}
                 value={credentials.values.confirmPassword}
               />

@@ -1,301 +1,97 @@
-import { Icon } from '@/components/ui/icon';
-import { Text } from '@/components/ui/text';
-import { useColor } from '@/hooks/useColor';
-import { BORDER_RADIUS, CORNERS, FONT_SIZE, HEIGHT } from '@/theme/globals';
-import { LucideProps } from 'lucide-react-native';
-import React, { forwardRef, ReactElement, useState } from 'react';
-import {
-  Pressable,
-  TextInput,
-  TextInputProps,
-  TextStyle,
-  View,
-  ViewStyle,
-} from 'react-native';
+import { Icon } from "@/components/ui/icon";
+import { Text } from "@/components/ui/text";
+import { useColor } from "@/hooks/useColor";
+import { useAppTheme } from "@/styles/useThemedStyles";
+import { BORDER_RADIUS, FONT_SIZE, HEIGHT } from "@/theme/globals";
+import type { LucideProps } from "lucide-react-native";
+import React, { forwardRef, type ReactElement, useImperativeHandle, useRef, useState } from "react";
+import { Pressable, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from "react-native";
 
-export interface InputProps extends Omit<TextInputProps, 'style'> {
+export type InputVariant = "filled" | "outline";
+
+export interface InputProps extends TextInputProps {
   label?: string;
+  hint?: string;
   error?: string;
   icon?: React.ComponentType<LucideProps>;
   rightComponent?: React.ReactNode | (() => React.ReactNode);
-  containerStyle?: ViewStyle;
-  inputStyle?: TextStyle;
-  labelStyle?: TextStyle;
-  errorStyle?: TextStyle;
-  variant?: 'filled' | 'outline';
+  containerStyle?: StyleProp<ViewStyle>;
+  fieldStyle?: StyleProp<ViewStyle>;
+  inputStyle?: StyleProp<TextStyle>;
+  labelStyle?: StyleProp<TextStyle>;
+  errorStyle?: StyleProp<TextStyle>;
+  variant?: InputVariant;
   disabled?: boolean;
-  type?: 'input' | 'textarea';
-  placeholder?: string;
-  rows?: number; // Only used when type="textarea"
+  type?: "input" | "textarea";
+  rows?: number;
 }
 
-export const Input = forwardRef<TextInput, InputProps>(
-  (
-    {
-      label,
-      error,
-      icon,
-      rightComponent,
-      containerStyle,
-      inputStyle,
-      labelStyle,
-      errorStyle,
-      variant = 'filled',
-      disabled = false,
-      type = 'input',
-      rows = 4,
-      onFocus,
-      onBlur,
-      placeholder,
-      ...props
-    },
-    ref
-  ) => {
-    const [isFocused, setIsFocused] = useState(false);
+export const Input = forwardRef<TextInput, InputProps>(function Input({
+  label, hint, error, icon, rightComponent, containerStyle, fieldStyle, inputStyle, labelStyle, errorStyle,
+  variant = "filled", disabled = false, type = "input", rows = 4, multiline = type === "textarea",
+  editable = true, numberOfLines, onFocus, onBlur, style, placeholderTextColor, selectionColor,
+  accessibilityLabel, accessibilityHint, accessibilityState, ...props
+}, ref) {
+  const { colors, spacing, radius, typography } = useAppTheme();
+  const inputRef = useRef<TextInput>(null);
+  const [focused, setFocused] = useState(false);
+  const readOnly = disabled || !editable;
+  const supportingText = error || hint;
+  useImperativeHandle(ref, () => inputRef.current!, []);
 
-    // Theme colors
-    const cardColor = useColor('card');
-    const textColor = useColor('text');
-    const muted = useColor('textMuted');
-    const borderColor = useColor('border');
-    const primary = useColor('primary');
-    const danger = useColor('red');
-
-    const isTextarea = type === 'textarea';
-
-    // Calculate height based on type
-    const getHeight = () => {
-      if (isTextarea) {
-        return rows * 20 + 32; // Approximate line height + padding
-      }
-      return HEIGHT;
-    };
-
-    // Variant styles
-    const getVariantStyle = (): ViewStyle => {
-      const baseStyle: ViewStyle = {
-        borderRadius: isTextarea ? BORDER_RADIUS : CORNERS,
-        flexDirection: isTextarea ? 'column' : 'row',
-        alignItems: isTextarea ? 'stretch' : 'center',
-        minHeight: getHeight(),
-        paddingHorizontal: 16,
-        paddingVertical: isTextarea ? 12 : 0,
-      };
-
-      switch (variant) {
-        case 'outline':
-          return {
-            ...baseStyle,
-            borderWidth: 1,
-            borderColor: error ? danger : isFocused ? primary : borderColor,
-            backgroundColor: 'transparent',
-          };
-        case 'filled':
-        default:
-          return {
-            ...baseStyle,
-            borderWidth: 1,
-            borderColor: error ? danger : cardColor,
-            backgroundColor: disabled ? muted + '20' : cardColor,
-          };
-      }
-    };
-
-    const getInputStyle = (): TextStyle => ({
-      flex: 1,
-      fontSize: FONT_SIZE,
-      lineHeight: isTextarea ? 20 : undefined,
-      color: disabled ? muted : error ? danger : textColor,
-      paddingVertical: 0, // Remove default padding
-      textAlignVertical: isTextarea ? 'top' : 'center',
-    });
-
-    const handleFocus = (e: any) => {
-      setIsFocused(true);
-      onFocus?.(e);
-    };
-
-    const handleBlur = (e: any) => {
-      setIsFocused(false);
-      onBlur?.(e);
-    };
-
-    // Render right component - supports both direct components and functions
-    const renderRightComponent = () => {
-      if (!rightComponent) return null;
-
-      // If it's a function, call it. Otherwise, render directly
-      return typeof rightComponent === 'function'
-        ? rightComponent()
-        : rightComponent;
-    };
-
-    const renderInputContent = () => (
-      <View style={containerStyle}>
-        {/* Input Container */}
-        <Pressable
-          style={[getVariantStyle(), disabled && { opacity: 0.6 }]}
-          onPress={() => {
-            if (!disabled && ref && 'current' in ref && ref.current) {
-              ref.current.focus();
-            }
-          }}
-          disabled={disabled}
-        >
-          {isTextarea ? (
-            // Textarea Layout (Column)
-            <>
-              {/* Header section with icon, label, and right component */}
-              {(icon || label || rightComponent) && (
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    marginBottom: 8,
-                    gap: 8,
-                  }}
-                >
-                  {/* Left section - Icon + Label */}
-                  <View
-                    style={{
-                      flex: 1,
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 8,
-                    }}
-                    pointerEvents='none'
-                  >
-                    {icon && (
-                      <Icon
-                        name={icon}
-                        size={16}
-                        color={error ? danger : muted}
-                      />
-                    )}
-                    {label && (
-                      <Text
-                        variant='caption'
-                        numberOfLines={1}
-                        ellipsizeMode='tail'
-                        style={[
-                          {
-                            color: error ? danger : muted,
-                          },
-                          labelStyle,
-                        ]}
-                        pointerEvents='none'
-                      >
-                        {label}
-                      </Text>
-                    )}
-                  </View>
-
-                  {/* Right Component */}
-                  {renderRightComponent()}
-                </View>
-              )}
-
-              {/* TextInput section */}
-              <TextInput
-                ref={ref}
-                multiline
-                numberOfLines={rows}
-                style={[getInputStyle(), inputStyle]}
-                placeholderTextColor={error ? danger + '99' : muted}
-                placeholder={placeholder || 'Type your message...'}
-                onFocus={handleFocus}
-                onBlur={handleBlur}
-                editable={!disabled}
-                selectionColor={primary}
-                accessibilityLabel={label}
-                {...props}
-              />
-            </>
-          ) : (
-            // Input Layout (Row)
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 8,
-              }}
-            >
-              {/* Left section - Icon + Label (fixed width to simulate grid column) */}
-              <View
-                style={{
-                  width: label ? 120 : 'auto',
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 8,
-                }}
-                pointerEvents='none'
-              >
-                {icon && (
-                  <Icon name={icon} size={16} color={error ? danger : muted} />
-                )}
-                {label && (
-                  <Text
-                    variant='caption'
-                    numberOfLines={1}
-                    ellipsizeMode='tail'
-                    style={[
-                      {
-                        color: error ? danger : muted,
-                      },
-                      labelStyle,
-                    ]}
-                    pointerEvents='none'
-                  >
-                    {label}
-                  </Text>
-                )}
-              </View>
-
-              {/* TextInput section - takes remaining space */}
-              <View style={{ flex: 1 }}>
-                <TextInput
-                  ref={ref}
-                  style={[getInputStyle(), inputStyle]}
-                  placeholderTextColor={error ? danger + 99 : muted}
-                  onFocus={handleFocus}
-                  onBlur={handleBlur}
-                  editable={!disabled}
-                  placeholder={placeholder}
-                  selectionColor={primary}
-                  accessibilityLabel={label}
-                  {...props}
-                />
-              </View>
-
-              {/* Right Component */}
-              {renderRightComponent()}
-            </View>
-          )}
-        </Pressable>
-
-        {/* Error Message */}
-        {error && (
-          <Text
-            style={[
-              {
-                marginLeft: 14,
-                marginTop: 4,
-                fontSize: 14,
-                color: danger,
-              },
-              errorStyle,
-            ]}
-          >
-            {error}
-          </Text>
-        )}
+  return (
+    <View style={[{ gap: spacing.xxs }, containerStyle]}>
+      {label ? <Text style={[styles.label, labelStyle]}>{label}</Text> : null}
+      <View style={[
+        styles.field,
+        {
+          minHeight: multiline ? rows * typography.small.lineHeight + 2 * spacing.sm : 48,
+          alignItems: multiline ? "flex-start" : "center",
+          paddingHorizontal: spacing.sm, gap: spacing.xs, borderRadius: radius.md,
+          backgroundColor: variant === "filled" ? colors.surfaceRaised : colors.surface,
+          borderColor: error ? colors.danger : focused ? colors.primaryText : variant === "outline" ? colors.border : "transparent",
+        },
+        readOnly && styles.disabled, fieldStyle,
+      ]}>
+        {icon ? <Icon name={icon} size={19} color={error ? colors.danger : colors.textMuted} /> : null}
+        <TextInput
+          {...props}
+          ref={inputRef}
+          multiline={multiline}
+          numberOfLines={numberOfLines ?? (multiline ? rows : undefined)}
+          editable={!readOnly}
+          placeholderTextColor={placeholderTextColor ?? colors.textSubtle}
+          selectionColor={selectionColor ?? colors.primary}
+          accessibilityLabel={accessibilityLabel ?? label}
+          accessibilityHint={accessibilityHint ?? supportingText}
+          accessibilityState={{ ...accessibilityState, disabled: readOnly }}
+          onFocus={(event) => { setFocused(true); onFocus?.(event); }}
+          onBlur={(event) => { setFocused(false); onBlur?.(event); }}
+          style={[
+            styles.input, typography.body,
+            { color: colors.text, paddingVertical: spacing.xs, textAlignVertical: multiline ? "top" : "center" },
+            style, inputStyle,
+          ]}
+        />
+        {typeof rightComponent === "function" ? rightComponent() : rightComponent}
       </View>
-    );
+      {supportingText ? (
+        <Text variant="caption" accessibilityLiveRegion={error ? "polite" : undefined}
+          style={[styles.support, { color: error ? colors.danger : colors.textMuted }, error && errorStyle]}>
+          {supportingText}
+        </Text>
+      ) : null}
+    </View>
+  );
+});
 
-    return renderInputContent();
-  }
-);
-Input.displayName = 'Input';
+const styles = StyleSheet.create({
+  field: { direction: "ltr", flexDirection: "row-reverse", borderWidth: 1 },
+  input: { flex: 1, minWidth: 0, fontFamily: "Vazirmatn_400Regular", textAlign: "right", writingDirection: "rtl" },
+  label: { fontFamily: "Vazirmatn_600SemiBold", textAlign: "right", writingDirection: "rtl" },
+  support: { fontFamily: "Vazirmatn_400Regular", textAlign: "right", writingDirection: "rtl" },
+  disabled: { opacity: 0.65 },
+});
 
 export interface GroupedInputProps {
   children: React.ReactNode;
@@ -318,8 +114,8 @@ export const GroupedInput = ({
 
   const errors = childrenArray
     .filter(
-      (child): child is ReactElement<any> =>
-        React.isValidElement(child) && !!(child.props as any).error
+      (child): child is ReactElement<{ error?: string }> =>
+        React.isValidElement<{ error?: string }>(child) && typeof child.props.error === "string" && child.props.error.length > 0
     )
     .map((child) => child.props.error);
 
@@ -423,11 +219,11 @@ export const GroupedInputItem = forwardRef<TextInput, GroupedInputItemProps>(
 
     const isTextarea = type === 'textarea';
 
-    const handleFocus = (e: any) => {
+    const handleFocus = (e: Parameters<NonNullable<TextInputProps["onFocus"]>>[0]) => {
       onFocus?.(e);
     };
 
-    const handleBlur = (e: any) => {
+    const handleBlur = (e: Parameters<NonNullable<TextInputProps["onBlur"]>>[0]) => {
       onBlur?.(e);
     };
 

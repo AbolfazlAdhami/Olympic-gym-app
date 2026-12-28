@@ -17,3 +17,6 @@ release/
 .env
 .env.*
 !.env.example
+
+
+*.zip

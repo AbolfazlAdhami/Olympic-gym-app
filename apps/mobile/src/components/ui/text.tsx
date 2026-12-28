@@ -1,98 +1,43 @@
-import { useColor } from '@/hooks/useColor';
-import { FONT_SIZE } from '@/theme/globals';
-import React, { forwardRef } from 'react';
-import {
-  Text as RNText,
-  TextProps as RNTextProps,
-  TextStyle,
-} from 'react-native';
+import { useAppTheme } from "@/styles/useThemedStyles";
+import { useColorScheme } from "@/hooks/useColorScheme";
+import { forwardRef, memo } from "react";
+import { Text as NativeText, type TextProps as NativeTextProps } from "react-native";
 
-type TextVariant =
-  'body' | 'title' | 'subtitle' | 'caption' | 'heading' | 'link';
+export type TextVariant = "body" | "title" | "subtitle" | "caption" | "heading" | "link";
+export type TextTone = "default" | "muted" | "accent" | "danger";
 
-interface TextProps extends RNTextProps {
+export interface TextProps extends NativeTextProps {
   variant?: TextVariant;
+  tone?: TextTone;
+  align?: "left" | "right" | "center";
   lightColor?: string;
   darkColor?: string;
-  children: React.ReactNode;
 }
 
-const headingVariants: TextVariant[] = ['heading', 'title', 'subtitle'];
+const sizes = { body: "body", title: "title", subtitle: "subtitle", caption: "caption", heading: "display", link: "small" } as const;
 
-export const Text = React.memo(
-  forwardRef<RNText, TextProps>(
-    (
-      { variant = 'body', lightColor, darkColor, style, children, ...props },
-      ref
-    ) => {
-      const textColor = useColor('text', {
-        light: lightColor,
-        dark: darkColor,
-      });
-      const mutedColor = useColor('textMuted');
-      const defaultAccessibilityRole = headingVariants.includes(variant)
-        ? 'header'
-        : undefined;
-
-      const getTextStyle = (): TextStyle => {
-        const baseStyle: TextStyle = {
-          color: textColor,
-        };
-
-        switch (variant) {
-          case 'heading':
-            return {
-              ...baseStyle,
-              fontSize: 28,
-              fontWeight: '700',
-            };
-          case 'title':
-            return {
-              ...baseStyle,
-              fontSize: 24,
-              fontWeight: '700',
-            };
-          case 'subtitle':
-            return {
-              ...baseStyle,
-              fontSize: 19,
-              fontWeight: '600',
-            };
-          case 'caption':
-            return {
-              ...baseStyle,
-              fontSize: FONT_SIZE,
-              fontWeight: '400',
-              color: mutedColor,
-            };
-          case 'link':
-            return {
-              ...baseStyle,
-              fontSize: FONT_SIZE,
-              fontWeight: '500',
-              textDecorationLine: 'underline',
-            };
-          default: // 'body'
-            return {
-              ...baseStyle,
-              fontSize: FONT_SIZE,
-              fontWeight: '400',
-            };
-        }
-      };
-
-      return (
-        <RNText
-          ref={ref}
-          style={[getTextStyle(), style]}
-          accessibilityRole={defaultAccessibilityRole}
-          {...props}
-        >
-          {children}
-        </RNText>
-      );
-    }
-  )
-);
-
-Text.displayName = 'Text';
+export const Text = memo(forwardRef<NativeText, TextProps>(function Text({
+  variant = "body", tone, align, lightColor, darkColor, accessibilityRole, style, ...props
+}, ref) {
+  const { colors, typography } = useAppTheme();
+  const scheme = useColorScheme();
+  const heading = variant === "heading" || variant === "title" || variant === "subtitle";
+  const tones = { default: colors.text, muted: colors.textMuted, accent: colors.primaryText, danger: colors.danger };
+  const displayColor = scheme === "dark" ? darkColor : lightColor;
+  return (
+    <NativeText
+      {...props} ref={ref} accessibilityRole={accessibilityRole ?? (heading ? "header" : undefined)}
+      style={[
+        typography[sizes[variant]],
+        {
+          color: displayColor ?? tones[tone ?? (variant === "caption" ? "muted" : variant === "link" ? "accent" : "default")],
+          fontFamily: heading ? "Vazirmatn_700Bold" : variant === "link" ? "Vazirmatn_600SemiBold" : "Vazirmatn_400Regular",
+          textAlign: align,
+          writingDirection: align === "right" ? "rtl" : undefined,
+          textDecorationLine: variant === "link" ? "underline" : undefined,
+        },
+        style,
+      ]}
+    />
+  );
+}));
