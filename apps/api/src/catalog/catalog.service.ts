@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { resolve } from "node:path";
+import { exerciseSearchTerms, matchesExerciseSearch } from "@gym-app/shared";
 import { defaultCatalogPath, loadCatalog, type CatalogExercise } from "./catalog-data.js";
 
 const DEFAULT_RELEASE = "2fe3f1bc79664e748cc1f8247e312a17900883c1";
@@ -58,9 +59,11 @@ export class CatalogService {
   }
 
   list(options: { offset: number; limit: number; search?: string; category?: string; equipment?: string }) {
-    const search = options.search?.trim().toLocaleLowerCase();
+    const terms = exerciseSearchTerms(options.search ?? "");
     const filtered = this.catalog.filter(
-      (item) => (!search || item.name.toLocaleLowerCase().includes(search)) && (!options.category || item.category === options.category) && (!options.equipment || item.equipment === options.equipment),
+      (item) => (!options.category || item.category === options.category)
+        && (!options.equipment || item.equipment === options.equipment)
+        && matchesExerciseSearch(item, terms),
     );
     const items = filtered.slice(options.offset, options.offset + options.limit).map(summarizeExercise);
     return { items, total: filtered.length, offset: options.offset, limit: options.limit, releaseId: this.releaseId };

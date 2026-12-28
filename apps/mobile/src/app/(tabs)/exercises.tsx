@@ -1,475 +1,403 @@
-import { memo, useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View, ScrollView } from "react-native";
+import { memo, useEffect, useRef, useState } from "react";
+import { ActivityIndicator, FlatList, Keyboard, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Image } from "expo-image";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { EQUIPMENT_VALUES, EXERCISE_CATEGORIES } from "@gym-app/shared";
-import type { Equipment, ExerciseCategory } from "@gym-app/shared";
+import { useRouter } from "expo-router";
+import { EQUIPMENT_VALUES, EXERCISE_CATEGORIES, exerciseSearchTerms, matchesExerciseSearch } from "@gym-app/shared";
 import { CatalogUnavailableError, listCatalogExercises, loadCatalogRelease, type CatalogListItem } from "../../features/exercises/catalog.api";
 import { exerciseDetailCache } from "../../features/exercises/exercise-detail-storage";
+import { getExerciseLabel } from "../../features/exercises/exercise-labels.fa";
 import { resolveExerciseMediaAsset } from "../../features/exercises/exerciseMedia";
 import { useThemedStyles, type AppTheme } from "../../styles/useThemedStyles";
-import { useRouter } from "expo-router";
-import { getExerciseLabel } from "../../features/exercises/exercise-labels.fa";
 
-type CategoryFilter = "all" | ExerciseCategory;
+const filters = {
+  category: { title: "بخش بدن", labelGroup: "category", values: EXERCISE_CATEGORIES },
+  equipment: { title: "تجهیزات", labelGroup: "equipment", values: EQUIPMENT_VALUES },
+} as const;
 
-const CATEGORY_FILTERS: readonly { value: CategoryFilter; label: string }[] = [{ value: "all", label: "همه" }, ...EXERCISE_CATEGORIES.map((value) => ({ value, label: getExerciseLabel("category", value) }))];
+type Filter = keyof typeof filters;
+type FilterValues = Record<Filter, string>;
+const emptyFilters: FilterValues = { category: "", equipment: "" };
 
-type EquipmentFilter = "all" | Equipment;
-
-const EQUIPMENT_FILTERS: readonly { value: EquipmentFilter; label: string }[] = [{ value: "all", label: "همهٔ تجهیزات" }, ...EQUIPMENT_VALUES.map((value) => ({ value, label: getExerciseLabel("equipment", value) }))];
-
-interface ExerciseListItem extends CatalogListItem {
+interface ExerciseRow {
+  exercise: CatalogListItem;
   imageAsset: string | null;
 }
 
-interface ExerciseCardProps {
-  item: ExerciseListItem;
+function toRow(exercise: CatalogListItem, mediaBaseUrl: string): ExerciseRow {
+  return { exercise, imageAsset: resolveExerciseMediaAsset(exercise.image, mediaBaseUrl) };
 }
 
-const ExerciseCard = memo(function ExerciseCard({ item }: ExerciseCardProps) {
+const ExerciseCard = memo(function ExerciseCard({ row }: { row: ExerciseRow }) {
   const [theme, styles] = useThemedStyles(createStyles);
   const router = useRouter();
-  const [imageFailed, setImageFailed] = useState(false);
+  const { exercise, imageAsset } = row;
+  const [failedAsset, setFailedAsset] = useState<string | null>(null);
+  const category = getExerciseLabel("category", exercise.category);
+  const target = getExerciseLabel("target", exercise.target);
+  const equipment = getExerciseLabel("equipment", exercise.equipment);
 
   return (
     <Pressable
-      accessibilityHint="نمایش جزئیات و نحوهٔ اجرای تمرین"
-      accessibilityLabel={`جزئیات تمرین ${item.name}`}
-      accessibilityRole="button"
-      onPress={() => router.push({ pathname: "/exercise/[id]", params: { id: item.id } })}
-      style={({ pressed }) => [styles.exerciseCard, pressed && styles.exerciseCardPressed]}
+      accessibilityRole="link"
+      accessibilityLabel={`${exercise.name}، ${category}، ${target}، ${equipment}`}
+      onPress={() => router.push({ pathname: "/exercise/[id]", params: { id: exercise.id } })}
+      style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
     >
-      {item.imageAsset !== null && !imageFailed ? (
-        <Image accessibilityLabel={`تصویر ${item.name}`} cachePolicy="disk" contentFit="cover" onError={() => setImageFailed(true)} source={item.imageAsset} style={styles.exerciseImage} transition={180} />
-      ) : (
-        <View accessibilityLabel="تصویر تمرین در دسترس نیست" style={styles.imageFallback}>
-          <Ionicons color={theme.colors.primary} name="barbell-outline" size={26} />
-        </View>
-      )}
-
-      <View style={styles.exerciseContent}>
-        <Text numberOfLines={2} style={styles.exerciseName}>
-          {item.name}
-        </Text>
-
-        <View style={styles.metadataRow}>
-          <Text numberOfLines={1} style={styles.metadataText}>
-            {getExerciseLabel("category", item.category)}
-          </Text>
-          <View style={styles.metadataDot} />
-          <Text numberOfLines={1} style={styles.metadataText}>
-            {getExerciseLabel("target", item.target)}
-          </Text>
-        </View>
-
-        <Text numberOfLines={1} style={styles.equipmentText}>
-          {getExerciseLabel("equipment", item.equipment)}
-        </Text>
+      <View style={styles.thumbnail}>
+        <Ionicons color={theme.colors.primaryText} name="barbell-outline" size={27} />
+        {imageAsset && imageAsset !== failedAsset ? (
+          <Image
+            cachePolicy="disk"
+            contentFit="contain"
+            onError={() => setFailedAsset(imageAsset)}
+            recyclingKey={imageAsset}
+            source={imageAsset}
+            style={styles.image}
+          />
+        ) : null}
       </View>
+      <View style={styles.cardCopy}>
+        <Text style={styles.category}>{category}</Text>
+        <Text numberOfLines={2} style={styles.cardTitle}>{exercise.name}</Text>
+        <Text style={styles.mutedText}>{target} · {equipment}</Text>
+      </View>
+      <Ionicons color={theme.colors.textSubtle} name="chevron-back" size={18} />
     </Pressable>
   );
 });
 
 export default function ExercisesScreen() {
   const [theme, styles] = useThemedStyles(createStyles);
-  const [exercises, setExercises] = useState<ExerciseListItem[]>([]);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [isLoading, setIsLoading] = useState(true);
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [loadMoreError, setLoadMoreError] = useState(false);
-  const [hasError, setHasError] = useState(false);
-  const [total, setTotal] = useState(0);
-  const [mediaBaseUrl, setMediaBaseUrl] = useState("");
-  const generation = useRef(0);
-  const [reloadKey, setReloadKey] = useState(0);
-  const [selectedCategory, setSelectedCategory] = useState<CategoryFilter>("all");
-  const [selectedEquipment, setSelectedEquipment] = useState<EquipmentFilter>("all");
+  const [selected, setSelected] = useState(emptyFilters);
+  const [openFilter, setOpenFilter] = useState<Filter | null>(null);
+  const [retry, setRetry] = useState(0);
+  const activeFilter = openFilter ? filters[openFilter] : null;
+  const hasCriteria = Boolean(search.trim() || selected.category || selected.equipment);
 
   useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(search.trim().slice(0, 100)), 300);
+    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 275);
     return () => clearTimeout(timer);
   }, [search]);
 
-  useEffect(() => {
-    let isMounted = true;
-    generation.current += 1;
-
-    async function loadExercises(): Promise<void> {
-      setIsLoading(true);
-      setHasError(false);
-      setLoadMoreError(false);
-      setExercises([]);
-      setTotal(0);
-
-      try {
-        const [release, page] = await Promise.all([
-          loadCatalogRelease(),
-          listCatalogExercises({ search: debouncedSearch, category: selectedCategory === "all" ? undefined : selectedCategory, equipment: selectedEquipment === "all" ? undefined : selectedEquipment }),
-        ]);
-        const items: ExerciseListItem[] = page.items.map((row) => ({
-          ...row,
-          imageAsset: resolveExerciseMediaAsset(row.image, release.mediaBaseUrl),
-        }));
-        if (isMounted) {
-          setExercises(items);
-          setTotal(page.total);
-          setMediaBaseUrl(release.mediaBaseUrl);
-        }
-      } catch (error: unknown) {
-        console.error("Exercise list could not be loaded.", error);
-
-        if (isMounted) {
-          if (error instanceof CatalogUnavailableError) {
-            setExercises(exerciseDetailCache.recent().map(({ exercise, mediaBaseUrl }) => ({
-              ...exercise,
-              imageAsset: resolveExerciseMediaAsset(exercise.image, mediaBaseUrl),
-            })));
-          }
-          setHasError(true);
-        }
-      } finally {
-        if (isMounted) {
-          setIsLoading(false);
-        }
-      }
-    }
-
-    void loadExercises();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [reloadKey, debouncedSearch, selectedCategory, selectedEquipment]);
-
-  async function loadMore(): Promise<void> {
-    if (isLoadingMore || exercises.length >= total) return;
-    const requestGeneration = generation.current;
-    setIsLoadingMore(true);
-    setLoadMoreError(false);
-    try {
-      const page = await listCatalogExercises({
-        offset: exercises.length,
-        search: debouncedSearch,
-        category: selectedCategory === "all" ? undefined : selectedCategory,
-        equipment: selectedEquipment === "all" ? undefined : selectedEquipment,
-      });
-      if (generation.current === requestGeneration) setExercises((current) => [...current, ...page.items.map((item) => ({ ...item, imageAsset: resolveExerciseMediaAsset(item.image, mediaBaseUrl) }))]);
-    } catch (error: unknown) {
-      console.error("More exercises could not be loaded.", error);
-      if (generation.current === requestGeneration) setLoadMoreError(true);
-    } finally {
-      setIsLoadingMore(false);
-    }
+  function clearSearch() {
+    setSearch("");
+    setDebouncedSearch("");
   }
 
-  const renderExercise = useCallback(({ item }: { item: ExerciseListItem }) => <ExerciseCard item={item} />, []);
+  function reset() {
+    clearSearch();
+    setSelected(emptyFilters);
+  }
+
+  function selectFilter(value: string) {
+    if (!openFilter) return;
+    setSelected((current) => ({ ...current, [openFilter]: value }));
+    setOpenFilter(null);
+  }
 
   return (
-    <SafeAreaView edges={["top"]} style={styles.safeArea}>
+    <SafeAreaView edges={["top"]} style={styles.screen}>
       <View style={styles.container}>
-        <View style={styles.header}>
-          <Text style={styles.title}>تمرین‌ها</Text>
-          <Text style={styles.subtitle}>حرکت موردنظرت را در میان تمرین‌های فارسی پیدا کن.</Text>
+        <Text accessibilityRole="header" style={styles.title}>تمرین‌ها</Text>
+        <View style={styles.searchBox}>
+          <Ionicons color={theme.colors.primaryText} name="search" size={21} />
+          <TextInput
+            accessibilityLabel="جست‌وجو در تمرین‌ها"
+            autoCorrect={false}
+            maxLength={100}
+            onChangeText={setSearch}
+            onSubmitEditing={() => setDebouncedSearch(search.trim())}
+            placeholder="نام یا شناسهٔ تمرین"
+            placeholderTextColor={theme.colors.textSubtle}
+            returnKeyType="search"
+            style={styles.searchInput}
+            textAlign="right"
+            value={search}
+          />
+          {search.length > 0 ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="پاک‌کردن جست‌وجو" onPress={clearSearch} style={styles.iconButton}>
+              <Ionicons color={theme.colors.textMuted} name="close-circle" size={20} />
+            </Pressable>
+          ) : null}
         </View>
 
-        <TextInput
-          accessibilityLabel="جست‌وجو در تمرین‌ها"
-          onChangeText={setSearch}
-          placeholder="جست‌وجوی حرکت یا دسته"
-          placeholderTextColor={theme.colors.textSubtle}
-          returnKeyType="search"
-          style={styles.searchInput}
-          textAlign="right"
-          value={search}
+        <View style={styles.filterBar}>
+          {(Object.keys(filters) as Filter[]).map((filter) => {
+            const { labelGroup, title } = filters[filter];
+            const active = Boolean(selected[filter]);
+            const label = active ? getExerciseLabel(labelGroup, selected[filter]) : title;
+            return (
+              <Pressable
+                key={filter}
+                accessibilityRole="button"
+                accessibilityLabel={active ? `${title}، ${label}` : title}
+                accessibilityState={{ expanded: openFilter === filter, selected: active }}
+                onPress={() => { Keyboard.dismiss(); setOpenFilter(filter); }}
+                style={[styles.filterButton, active && styles.filterActive]}
+              >
+                <Text style={[styles.filterText, active && styles.accentText]}>{label}</Text>
+                <Ionicons name="chevron-down" size={16} color={active ? theme.colors.primaryText : theme.colors.textMuted} />
+              </Pressable>
+            );
+          })}
+          {hasCriteria ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="پاک‌کردن جست‌وجو و همهٔ فیلترها" onPress={reset} style={styles.textButton}>
+              <Text style={styles.accentText}>پاک‌کردن</Text>
+            </Pressable>
+          ) : null}
+        </View>
+
+        <CatalogResults
+          key={JSON.stringify([debouncedSearch, selected.category, selected.equipment, retry])}
+          search={debouncedSearch}
+          selected={selected}
+          onReset={reset}
+          onRetry={() => setRetry((current) => current + 1)}
         />
-        <View>
-          <ScrollView contentContainerStyle={styles.categoryFilters} horizontal showsHorizontalScrollIndicator={false}>
-            {CATEGORY_FILTERS.map((filter) => {
-              const isSelected = selectedCategory === filter.value;
+      </View>
 
-              return (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: isSelected }}
-                  key={filter.value}
-                  onPress={() => setSelectedCategory(filter.value)}
-                  style={[styles.categoryFilter, isSelected && styles.categoryFilterSelected]}
-                >
-                  <Text style={[styles.categoryFilterText, isSelected && styles.categoryFilterTextSelected]}>{filter.label}</Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-          <ScrollView contentContainerStyle={styles.categoryFilters} horizontal showsHorizontalScrollIndicator={false}>
-            {EQUIPMENT_FILTERS.map((filter) => {
-              const isSelected = selectedEquipment === filter.value;
-
-              return (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: isSelected }}
-                  key={filter.value}
-                  onPress={() => setSelectedEquipment(filter.value)}
-                  style={[styles.categoryFilter, isSelected && styles.categoryFilterSelected]}
-                >
-                  <Text style={[styles.categoryFilterText, isSelected && styles.categoryFilterTextSelected]}>{filter.label}</Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </View>
-        {isLoading ? (
-          <View style={styles.stateContainer}>
-            <ActivityIndicator size="large" color={theme.colors.primary} />
-            <Text style={styles.stateText}>در حال بارگذاری تمرین‌ها</Text>
-          </View>
-        ) : hasError && exercises.length === 0 ? (
-          <View style={styles.stateContainer}>
-            <Text style={styles.stateTitle}>بارگذاری انجام نشد</Text>
-            <Text style={styles.stateText}>اتصال به اینترنت و آدرس API را بررسی کن و دوباره تلاش کن.</Text>
-            <Pressable accessibilityRole="button" onPress={() => setReloadKey((current) => current + 1)} style={styles.retryButton}>
-              <Text style={styles.retryButtonText}>تلاش دوباره</Text>
-            </Pressable>
-          </View>
-        ) : exercises.length === 0 ? (
-          <View style={styles.stateContainer}>
-            <Text style={styles.stateTitle}>تمرینی پیدا نشد</Text>
-            <Text style={styles.stateText}>عبارت جست‌وجو را تغییر دهید و دوباره امتحان کنید.</Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                setSearch("");
-                setSelectedCategory("all");
-                setSelectedEquipment("all");
-              }}
-              style={styles.retryButton}
-            >
-              <Text style={styles.retryButtonText}>پاک‌کردن جست‌وجو و فیلترها</Text>
-            </Pressable>
-          </View>
-        ) : (
-          <FlatList
-            contentContainerStyle={styles.listContent}
-            data={exercises}
-            keyExtractor={(item) => item.id}
-            keyboardShouldPersistTaps="handled"
-            initialNumToRender={10}
-            maxToRenderPerBatch={8}
-            windowSize={7}
-            showsVerticalScrollIndicator={false}
-            renderItem={renderExercise}
-            ListHeaderComponent={hasError ? (
-              <View style={styles.stateContainer}>
-                <Text style={styles.stateTitle}>تمرین‌های اخیر روی دستگاه</Text>
-                <Text style={styles.stateText}>کاتالوگ در دسترس نیست. فقط راهنماهای ذخیره‌شده نمایش داده می‌شوند.</Text>
-                <Pressable accessibilityRole="button" onPress={() => setReloadKey((current) => current + 1)} style={styles.retryButton}>
-                  <Text style={styles.retryButtonText}>تلاش دوباره</Text>
+      {activeFilter && openFilter ? (
+        <Modal animationType="slide" transparent onRequestClose={() => setOpenFilter(null)} visible>
+          <View style={styles.modalBackdrop}>
+            <SafeAreaView accessibilityViewIsModal edges={["bottom"]} style={styles.filterSheet}>
+              <View style={styles.sheetHeader}>
+                <Text accessibilityRole="header" style={styles.sectionTitle}>{activeFilter.title}</Text>
+                <Pressable accessibilityRole="button" accessibilityLabel="بستن فیلتر" onPress={() => setOpenFilter(null)} style={styles.iconButton}>
+                  <Ionicons color={theme.colors.text} name="close" size={24} />
                 </Pressable>
               </View>
-            ) : null}
-            ListFooterComponent={!hasError && exercises.length < total ? (
-              <Pressable accessibilityRole="button" disabled={isLoadingMore} onPress={() => void loadMore()} style={styles.retryButton}>
-                <Text style={styles.retryButtonText}>{isLoadingMore ? "در حال بارگذاری" : loadMoreError ? "بارگذاری نشد؛ تلاش دوباره" : "نمایش بیشتر"}</Text>
-              </Pressable>
-            ) : null}
-          />
-        )}
-      </View>
+              <ScrollView contentContainerStyle={styles.sheetOptions}>
+                {["", ...activeFilter.values].map((value) => {
+                  const active = selected[openFilter] === value;
+                  const label = value ? getExerciseLabel(activeFilter.labelGroup, value) : "همه";
+                  return (
+                    <Pressable
+                      key={value || "all"}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: active }}
+                      onPress={() => selectFilter(value)}
+                      style={[styles.option, active && styles.filterActive]}
+                    >
+                      <Text style={[styles.filterText, active && styles.accentText]}>{label}</Text>
+                      {active ? <Ionicons color={theme.colors.primaryText} name="checkmark" size={19} /> : null}
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            </SafeAreaView>
+          </View>
+        </Modal>
+      ) : null}
     </SafeAreaView>
   );
 }
 
-const createStyles = (theme: AppTheme) => StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
+type ResultsState =
+  | { status: "loading" }
+  | { status: "error" }
+  | { status: "offline"; rows: ExerciseRow[]; savedCount: number }
+  | { status: "ready"; rows: ExerciseRow[]; total: number; offset: number; mediaBaseUrl: string };
+
+const renderExercise = ({ item }: { item: ExerciseRow }) => <ExerciseCard row={item} />;
+
+function CatalogResults({ search, selected, onReset, onRetry }: {
+  search: string;
+  selected: FilterValues;
+  onReset: () => void;
+  onRetry: () => void;
+}) {
+  const [theme, styles] = useThemedStyles(createStyles);
+  const [results, setResults] = useState<ResultsState>({ status: "loading" });
+  const [moreStatus, setMoreStatus] = useState<"idle" | "loading" | "error">("idle");
+  const pendingPage = useRef(false);
+  const { category, equipment } = selected;
+  const hasCriteria = Boolean(search || category || equipment);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([loadCatalogRelease(), listCatalogExercises({ search, category, equipment })]).then(
+      ([release, page]) => {
+        if (!active) return;
+        setResults({
+          status: "ready",
+          rows: page.items.map((item) => toRow(item, release.mediaBaseUrl)),
+          total: page.total,
+          offset: page.offset + page.items.length,
+          mediaBaseUrl: release.mediaBaseUrl,
+        });
+      },
+      (error: unknown) => {
+        if (!active) return;
+        if (!(error instanceof CatalogUnavailableError)) {
+          setResults({ status: "error" });
+          return;
+        }
+
+        const recent = exerciseDetailCache.recent();
+        const terms = exerciseSearchTerms(search);
+        const matching = recent.filter(({ exercise }) => (!category || exercise.category === category)
+          && (!equipment || exercise.equipment === equipment) && matchesExerciseSearch(exercise, terms));
+        setResults({
+          status: "offline",
+          rows: matching.map(({ exercise, mediaBaseUrl }) => toRow(exercise, mediaBaseUrl)),
+          savedCount: recent.length,
+        });
+      },
+    );
+    return () => { active = false; };
+  }, [search, category, equipment]);
+
+  async function loadMore() {
+    if (pendingPage.current || results.status !== "ready" || results.offset >= results.total) return;
+    pendingPage.current = true;
+    setMoreStatus("loading");
+    try {
+      const page = await listCatalogExercises({ search, category, equipment, offset: results.offset });
+      const seen = new Set(results.rows.map(({ exercise }) => exercise.id));
+      const newRows = page.items.filter((item) => !seen.has(item.id)).map((item) => toRow(item, results.mediaBaseUrl));
+      setResults({
+        ...results,
+        rows: [...results.rows, ...newRows],
+        total: page.items.length ? page.total : results.offset,
+        offset: page.offset + page.items.length,
+      });
+      setMoreStatus("idle");
+    } catch {
+      setMoreStatus("error");
+    } finally {
+      pendingPage.current = false;
+    }
+  }
+
+  if (results.status === "loading") {
+    return (
+      <View style={styles.statePanel}>
+        <ActivityIndicator size="large" color={theme.colors.primary} />
+        <Text style={styles.mutedText}>در حال بارگذاری تمرین‌ها</Text>
+      </View>
+    );
+  }
+
+  if (results.status === "error") {
+    return (
+      <View style={styles.statePanel}>
+        <Text style={styles.sectionTitle}>بارگذاری انجام نشد</Text>
+        <Pressable accessibilityRole="button" onPress={onRetry} style={styles.textButton}>
+          <Text style={styles.accentText}>تلاش دوباره</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  const offline = results.status === "offline";
+  const count = offline ? results.rows.length : results.total;
+  return (
+    <FlatList
+      contentContainerStyle={styles.list}
+      data={results.rows}
+      keyExtractor={({ exercise }) => exercise.id}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      renderItem={renderExercise}
+      showsVerticalScrollIndicator={false}
+      ListHeaderComponent={(
+        <View style={styles.resultHeader}>
+          <Text accessibilityLiveRegion="polite" style={styles.resultCount}>
+            {count.toLocaleString("fa-IR")} {offline ? "تمرین ذخیره‌شده" : "تمرین"}
+          </Text>
+          {offline ? (
+            <Pressable accessibilityRole="button" onPress={onRetry} style={styles.textButton}>
+              <Text style={styles.accentText}>تلاش دوباره</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      )}
+      ListEmptyComponent={(
+        <View style={styles.emptyPanel}>
+          <Text style={styles.sectionTitle}>{offline && !results.savedCount ? "تمرینی روی دستگاه ذخیره نشده است" : "تمرینی پیدا نشد"}</Text>
+          {hasCriteria && (!offline || results.savedCount > 0) ? (
+            <Pressable accessibilityRole="button" onPress={onReset} style={styles.textButton}>
+              <Text style={styles.accentText}>پاک‌کردن جست‌وجو و فیلترها</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      )}
+      ListFooterComponent={!offline && results.offset < results.total ? (
+        <Pressable accessibilityRole="button" disabled={moreStatus === "loading"} onPress={() => void loadMore()} style={styles.moreButton}>
+          <Text style={styles.accentText}>{moreStatus === "loading" ? "در حال بارگذاری" : moreStatus === "error" ? "تلاش دوباره" : "نمایش بیشتر"}</Text>
+        </Pressable>
+      ) : null}
+    />
+  );
+}
+
+const createStyles = ({ colors, radius, spacing }: AppTheme) => StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
   container: {
-    flex: 1,
-    paddingHorizontal: theme.spacing.xl,
-    paddingTop: theme.spacing.lg,
-  },
-  header: {
-    marginBottom: theme.spacing.lg,
-  },
-  eyebrow: {
-    color: theme.colors.primaryText,
-    fontFamily: "Vazirmatn_600SemiBold",
-    fontSize: theme.typography.caption.fontSize,
-    textAlign: "right",
-    writingDirection: "rtl",
+    flex: 1, width: "100%", maxWidth: 720, alignSelf: "center",
+    paddingHorizontal: spacing.lg, paddingTop: spacing.md,
   },
   title: {
-    marginTop: theme.spacing.xs,
-    color: theme.colors.text,
-    fontFamily: "Vazirmatn_700Bold",
-    fontSize: theme.typography.display.fontSize,
-    lineHeight: theme.typography.display.lineHeight,
-    textAlign: "right",
-    writingDirection: "rtl",
+    borderRightWidth: 4, borderRightColor: colors.primary, paddingRight: spacing.md, marginBottom: spacing.md,
+    color: colors.text, fontFamily: "Vazirmatn_700Bold", fontSize: 30, textAlign: "right", writingDirection: "rtl",
   },
-  subtitle: {
-    marginTop: theme.spacing.xs,
-    color: theme.colors.textMuted,
-    fontFamily: "Vazirmatn_400Regular",
-    fontSize: theme.typography.small.fontSize,
-    lineHeight: theme.typography.small.lineHeight,
-    textAlign: "right",
-    writingDirection: "rtl",
+  searchBox: {
+    direction: "ltr", flexDirection: "row-reverse", alignItems: "center", gap: spacing.xs,
+    borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, paddingRight: spacing.md, backgroundColor: colors.surface,
   },
   searchInput: {
-    minHeight: 52,
-    marginBottom: theme.spacing.md,
-    paddingHorizontal: theme.spacing.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.surface,
-    color: theme.colors.text,
-    fontFamily: "Vazirmatn_400Regular",
-    fontSize: theme.typography.small.fontSize,
-    writingDirection: "rtl",
+    flex: 1, minHeight: 52, paddingLeft: spacing.md, color: colors.text,
+    fontFamily: "Vazirmatn_500Medium", fontSize: 16, writingDirection: "rtl",
   },
-  listContent: {
-    paddingBottom: theme.spacing.xl,
+  iconButton: { width: 48, minHeight: 48, alignItems: "center", justifyContent: "center" },
+  filterBar: { direction: "ltr", flexDirection: "row-reverse", flexWrap: "wrap", alignItems: "center", gap: spacing.xs, paddingVertical: spacing.sm },
+  filterButton: {
+    flexDirection: "row-reverse", alignItems: "center", gap: spacing.xs, minHeight: 48, maxWidth: "100%",
+    paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radius.pill, backgroundColor: colors.surface,
   },
-  exerciseCard: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    marginBottom: theme.spacing.sm,
-    padding: theme.spacing.sm,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radius.lg,
-    backgroundColor: theme.colors.surface,
+  filterActive: { backgroundColor: colors.primaryMuted, borderColor: colors.primaryText },
+  filterText: { flexShrink: 1, color: colors.text, fontFamily: "Vazirmatn_600SemiBold", fontSize: 14, textAlign: "right", writingDirection: "rtl" },
+  accentText: { color: colors.primaryText, fontFamily: "Vazirmatn_600SemiBold", fontSize: 14, textAlign: "center", writingDirection: "rtl" },
+  textButton: { minHeight: 48, justifyContent: "center", paddingHorizontal: spacing.xs },
+  list: { paddingBottom: spacing.md, gap: spacing.xs },
+  resultHeader: { direction: "ltr", flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", minHeight: 28 },
+  resultCount: { color: colors.textMuted, fontFamily: "Vazirmatn_600SemiBold", fontSize: 13, textAlign: "right", writingDirection: "rtl" },
+  card: {
+    direction: "ltr", flexDirection: "row-reverse", alignItems: "center", gap: spacing.sm, padding: spacing.sm,
+    borderWidth: 1, borderColor: colors.border, borderRadius: radius.xl, backgroundColor: colors.surface,
   },
-  exerciseCardPressed: {
-    borderColor: theme.colors.primary,
-    opacity: 0.82,
+  cardPressed: { borderColor: colors.primary, backgroundColor: colors.surfaceRaised },
+  thumbnail: {
+    width: 81, height: 81, alignItems: "center", justifyContent: "center",
+    overflow: "hidden", borderRadius: radius.md, backgroundColor: colors.surfaceRaised,
   },
-  exerciseImage: {
-    width: 82,
-    height: 82,
-    marginLeft: theme.spacing.md,
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.surfaceRaised,
+  image: { ...StyleSheet.absoluteFillObject },
+  cardCopy: { flex: 1, gap: 2 },
+  category: { color: colors.primaryText, fontFamily: "Vazirmatn_600SemiBold", fontSize: 12, textAlign: "right", writingDirection: "rtl" },
+  cardTitle: { color: colors.text, fontFamily: "Vazirmatn_700Bold", fontSize: 16, textAlign: "right", writingDirection: "rtl" },
+  mutedText: { color: colors.textMuted, fontFamily: "Vazirmatn_400Regular", fontSize: 13, textAlign: "right", writingDirection: "rtl" },
+  sectionTitle: { color: colors.text, fontFamily: "Vazirmatn_700Bold", fontSize: 18, textAlign: "right", writingDirection: "rtl" },
+  statePanel: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.sm },
+  emptyPanel: { alignItems: "center", paddingVertical: spacing.xxl, gap: spacing.xs },
+  moreButton: {
+    alignItems: "center", justifyContent: "center", minHeight: 48, marginVertical: spacing.xs,
+    borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, backgroundColor: colors.surface,
   },
-  imageFallback: {
-    width: 82,
-    height: 82,
-    alignItems: "center",
-    justifyContent: "center",
-    marginLeft: theme.spacing.md,
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.surfaceRaised,
+  modalBackdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: colors.overlay },
+  filterSheet: {
+    width: "100%", maxWidth: 720, maxHeight: "76%", alignSelf: "center",
+    paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, backgroundColor: colors.background,
+    borderTopLeftRadius: radius.xxl, borderTopRightRadius: radius.xxl,
   },
-  exerciseContent: {
-    flex: 1,
-    alignItems: "flex-end",
-  },
-  exerciseName: {
-    alignSelf: "stretch",
-    color: theme.colors.text,
-    fontFamily: "Vazirmatn_600SemiBold",
-    fontSize: theme.typography.small.fontSize,
-    lineHeight: theme.typography.small.lineHeight,
-    textAlign: "right",
-    writingDirection: "rtl",
-  },
-  metadataRow: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    alignSelf: "stretch",
-    marginTop: theme.spacing.xs,
-  },
-  metadataText: {
-    flexShrink: 1,
-    color: theme.colors.textMuted,
-    fontFamily: "Vazirmatn_400Regular",
-    fontSize: theme.typography.caption.fontSize,
-    writingDirection: "rtl",
-  },
-  metadataDot: {
-    width: 4,
-    height: 4,
-    marginHorizontal: theme.spacing.xs,
-    borderRadius: theme.radius.pill,
-    backgroundColor: theme.colors.primary,
-  },
-  equipmentText: {
-    alignSelf: "stretch",
-    marginTop: theme.spacing.xs,
-    color: theme.colors.textSubtle,
-    fontFamily: "Vazirmatn_400Regular",
-    fontSize: theme.typography.caption.fontSize,
-    textAlign: "right",
-    writingDirection: "rtl",
-  },
-  stateContainer: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: theme.spacing.xl,
-  },
-  stateTitle: {
-    color: theme.colors.text,
-    fontFamily: "Vazirmatn_600SemiBold",
-    fontSize: theme.typography.subtitle.fontSize,
-    textAlign: "center",
-    writingDirection: "rtl",
-  },
-  stateText: {
-    marginTop: theme.spacing.sm,
-    color: theme.colors.textMuted,
-    fontFamily: "Vazirmatn_400Regular",
-    fontSize: theme.typography.small.fontSize,
-    lineHeight: theme.typography.small.lineHeight,
-    textAlign: "center",
-    writingDirection: "rtl",
-  },
-  retryButton: {
-    minHeight: 46,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: theme.spacing.lg,
-    paddingHorizontal: theme.spacing.xl,
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.primary,
-  },
-  retryButtonText: {
-    color: theme.colors.onPrimary,
-    fontFamily: "Vazirmatn_600SemiBold",
-    fontSize: theme.typography.small.fontSize,
-  },
-
-  categoryFilters: {
-    flexDirection: "row-reverse",
-    paddingBottom: theme.spacing.md,
-  },
-  categoryFilter: {
-    minHeight: 40,
-    alignItems: "center",
-    justifyContent: "center",
-    marginLeft: theme.spacing.sm,
-    paddingHorizontal: theme.spacing.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radius.pill,
-    backgroundColor: theme.colors.surface,
-  },
-  categoryFilterSelected: {
-    borderColor: theme.colors.primary,
-    backgroundColor: theme.colors.primary,
-  },
-  categoryFilterText: {
-    color: theme.colors.textMuted,
-    fontFamily: "Vazirmatn_500Medium",
-    fontSize: theme.typography.caption.fontSize,
-  },
-  categoryFilterTextSelected: {
-    color: theme.colors.onPrimary,
+  sheetHeader: { direction: "ltr", flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", paddingVertical: spacing.xs },
+  sheetOptions: { gap: spacing.xs, paddingBottom: spacing.md },
+  option: {
+    direction: "ltr", flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", gap: spacing.sm,
+    minHeight: 48, paddingHorizontal: spacing.md, paddingVertical: spacing.xs,
+    borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, backgroundColor: colors.surface,
   },
 });

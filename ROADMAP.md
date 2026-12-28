@@ -44,6 +44,7 @@ This is the short entry checklist for M1, not a separate feature milestone that 
 - [ ] Verify representative JPG and GIF requests from a release Android build on target networks. See [the pinned media checks](docs/MEDIA_DELIVERY.md#pinned-media-checks).
 - [x] Cache the 20 most recently viewed exercise details and show saved details when the catalog is unavailable during a signed-in session.
 - [x] Redesign the Persian exercise detail screen and show up to six related exercises from the published catalog when online.
+- [x] Refresh exercise cards and add search by name or ID with combinable body-area and equipment filters.
 - [ ] Verify offline detail loading, an uncached exercise, media reuse and retry after reconnecting on Android. See [the offline detail checks](docs/MEDIA_DELIVERY.md#offline-exercise-detail-checks).
 - [ ] Release in stages: verify remote catalog/media while the existing bundle is available; measure size, traffic, error rates and load performance; only then ship a smaller build without bundled GIFs/images. Keep rollback to the last compatible release.
 - [ ] Test switching the configurable media base URL to VPS storage without changing exercise IDs. See the migration trigger below.

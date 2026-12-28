@@ -50,3 +50,23 @@ test("related exercise route rejects malformed and unknown source IDs", () => {
   assert.throws(() => controller.related("12345"), BadRequestException);
   assert.throws(() => controller.related("9999"), NotFoundException);
 });
+
+test("catalog search normalizes Persian spelling and combines words with both filters before pagination", () => {
+  const service = new CatalogService();
+  const filters = { category: "chest", equipment: "barbell", search: "سِينه پُرس" };
+  const page = service.list({ ...filters, offset: 0, limit: 100 });
+  assert.ok(page.items.some((item) => item.id === "0025"));
+  assert.ok(page.items.every((item) => item.category === "chest" && item.equipment === "barbell"));
+  const second = service.list({ ...filters, offset: 1, limit: 1 });
+  assert.equal(second.total, page.total);
+  assert.equal(second.items[0].id, page.items[1].id);
+  assert.equal(service.list({ ...filters, search: "پرس‌سينه", offset: 0, limit: 100 }).total, page.total);
+});
+
+test("catalog search accepts localized IDs and English terms", () => {
+  const service = new CatalogService();
+  const query = { offset: 0, limit: 30 };
+  assert.deepEqual(service.list({ ...query, search: "۰٠۲۵" }).items.map((item) => item.id), ["0025"]);
+  assert.ok(service.list({ ...query, search: "Bench BARBELL" }).items.some((item) => item.id === "0025"));
+  assert.equal(service.list({ ...query, search: "۰۰۲۵", category: "waist" }).total, 0);
+});

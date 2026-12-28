@@ -11,6 +11,27 @@ export const EXERCISE_CATEGORIES = [
   "waist",
 ] as const;
 
+function normalizeExerciseSearch(value: string): string {
+  return value.normalize("NFKC").toLowerCase()
+    .replace(/[يى]/g, "ی")
+    .replace(/ك/g, "ک")
+    .replace(/[\u0640\u064b-\u065f\u0670]/g, "")
+    .replace(/[٠-٩۰-۹]/g, (digit) => String(digit.charCodeAt(0) & 15))
+    .replace(/[\s\u200c\u200d-]+/g, " ")
+    .trim();
+}
+
+export function exerciseSearchTerms(search: string): string[] {
+  const normalized = normalizeExerciseSearch(search);
+  return normalized ? normalized.split(" ") : [];
+}
+
+export function matchesExerciseSearch(exercise: { id: string; name: string }, terms: readonly string[]): boolean {
+  if (terms.length === 0) return true;
+  const name = normalizeExerciseSearch(exercise.name);
+  return terms.every((term) => exercise.id === term || name.includes(term));
+}
+
 export const BODY_PARTS = EXERCISE_CATEGORIES;
 
 export const EQUIPMENT_VALUES = [

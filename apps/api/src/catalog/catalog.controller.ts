@@ -4,7 +4,7 @@ import { CatalogService } from "./catalog.service.js";
 
 function integerQuery(value: string | undefined, fallback: number, max: number): number {
   if (value === undefined) return fallback;
-  if (!/^(0|[1-9][0-9]*)$/.test(value) || Number(value) > max) {
+  if (typeof value !== "string" || !/^(0|[1-9][0-9]*)$/.test(value) || Number(value) > max) {
     throw new BadRequestException("Invalid pagination parameter");
   }
   return Number(value);
@@ -39,8 +39,8 @@ export class CatalogController {
     @Query("category") category?: string,
     @Query("equipment") equipment?: string,
   ) {
-    if ([search, category, equipment].some(value => value !== undefined && value.length > 100)) {
-      throw new BadRequestException("Filter is too long");
+    if ([search, category, equipment].some(value => value !== undefined && (typeof value !== "string" || value.length > 100))) {
+      throw new BadRequestException("Invalid catalog filter");
     }
     return this.catalog.list({ offset: integerQuery(offset, 0, 100000),
       limit: integerQuery(limit, 30, 100) || 30, search, category, equipment });
