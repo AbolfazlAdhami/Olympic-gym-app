@@ -19,9 +19,15 @@ export interface CatalogExercise extends CatalogListItem {
 }
 
 interface ApiListItem {
-  id: string; name: string; category: ExerciseCategory; body_part: BodyPart;
-  equipment: Equipment; muscle_group: MuscleGroup; target: Target;
-  image: string; gif_url: string;
+  id: string;
+  name: string;
+  category: ExerciseCategory;
+  body_part: BodyPart;
+  equipment: Equipment;
+  muscle_group: MuscleGroup;
+  target: Target;
+  image: string;
+  gif_url: string;
 }
 
 interface ApiExercise extends ApiListItem {
@@ -36,24 +42,60 @@ export interface CatalogPage {
   limit: number;
 }
 
-export interface CatalogRelease { count: number; mediaBaseUrl: string }
+export interface CatalogRelease {
+  count: number;
+  mediaBaseUrl: string;
+}
+
+export class CatalogUnavailableError extends Error {}
+
+export class CatalogHttpError extends Error {
+  constructor(readonly status: number) {
+    super("کاتالوگ تمرین‌ها بارگذاری نشد.");
+  }
+}
+
+export function isCatalogExerciseId(id: unknown): id is string {
+  return typeof id === "string" && /^[0-9]{4}$/.test(id);
+}
 
 async function get<T>(path: string): Promise<T> {
-  const response = await fetch(`${apiBaseUrl()}/api/v1/catalog${path}`);
-  if (!response.ok) throw new Error("کاتالوگ تمرین‌ها بارگذاری نشد.");
-  const envelope: unknown = await response.json();
-  if (typeof envelope !== "object" || envelope === null || !("success" in envelope) || envelope.success !== true || !("data" in envelope)) {
-    throw new Error("پاسخ کاتالوگ نامعتبر است.");
+  const url = `${apiBaseUrl()}/api/v1/catalog${path}`;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  try {
+    let response: Response;
+    try {
+      response = await fetch(url, { signal: controller.signal });
+    } catch (error) {
+      throw new CatalogUnavailableError("ارتباط با کاتالوگ برقرار نشد.", { cause: error });
+    }
+    if (response.status >= 500) throw new CatalogUnavailableError("کاتالوگ موقتاً در دسترس نیست.");
+    if (!response.ok) throw new CatalogHttpError(response.status);
+    const envelope: unknown = await response.json();
+    if (typeof envelope !== "object" || envelope === null || !("success" in envelope) || envelope.success !== true || !("data" in envelope)) {
+      throw new Error("پاسخ کاتالوگ نامعتبر است.");
+    }
+    return envelope.data as T;
+  } catch (error) {
+    if (controller.signal.aborted) throw new CatalogUnavailableError("مهلت اتصال به کاتالوگ پایان یافت.", { cause: error });
+    throw error;
+  } finally {
+    clearTimeout(timeout);
   }
-  return envelope.data as T;
 }
 
 function mapItem(item: ApiListItem): CatalogListItem {
   return {
-    id: item.id, name: item.name, category: item.category,
-    bodyPart: item.body_part, equipment: item.equipment,
-    muscleGroup: item.muscle_group, target: item.target,
-    image: item.image, gifUrl: item.gif_url,
+    id: item.id,
+    name: item.name,
+    category: item.category,
+    bodyPart: item.body_part,
+    equipment: item.equipment,
+    muscleGroup: item.muscle_group,
+    target: item.target,
+    image: item.image,
+    gifUrl: item.gif_url,
   };
 }
 
@@ -73,7 +115,7 @@ export async function listCatalogExercises(options: { offset?: number; limit?: n
 }
 
 export async function getCatalogExercise(id: string): Promise<CatalogExercise> {
-  if (!/^[0-9]{4}$/.test(id)) throw new Error("شناسهٔ تمرین نامعتبر است.");
+  if (!isCatalogExerciseId(id)) throw new Error("شناسهٔ تمرین نامعتبر است.");
   const exercise = await get<ApiExercise>(`/exercises/${id}`);
   return { ...mapItem(exercise), instructions: exercise.instructions, secondaryMuscles: exercise.secondary_muscles };
 }

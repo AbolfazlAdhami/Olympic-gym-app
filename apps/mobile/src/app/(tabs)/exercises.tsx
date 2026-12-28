@@ -5,7 +5,8 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { EQUIPMENT_VALUES, EXERCISE_CATEGORIES } from "@gym-app/shared";
 import type { Equipment, ExerciseCategory } from "@gym-app/shared";
-import { listCatalogExercises, loadCatalogRelease, type CatalogListItem } from "../../features/exercises/catalog.api";
+import { CatalogUnavailableError, listCatalogExercises, loadCatalogRelease, type CatalogListItem } from "../../features/exercises/catalog.api";
+import { exerciseDetailCache } from "../../features/exercises/exercise-detail-storage";
 import { resolveExerciseMediaAsset } from "../../features/exercises/exerciseMedia";
 import { useThemedStyles, type AppTheme } from "../../styles/useThemedStyles";
 import { useRouter } from "expo-router";
@@ -121,6 +122,12 @@ export default function ExercisesScreen() {
         console.error("Exercise list could not be loaded.", error);
 
         if (isMounted) {
+          if (error instanceof CatalogUnavailableError) {
+            setExercises(exerciseDetailCache.recent().map(({ exercise, mediaBaseUrl }) => ({
+              ...exercise,
+              imageAsset: resolveExerciseMediaAsset(exercise.image, mediaBaseUrl),
+            })));
+          }
           setHasError(true);
         }
       } finally {
@@ -219,7 +226,7 @@ export default function ExercisesScreen() {
             <ActivityIndicator size="large" color={theme.colors.primary} />
             <Text style={styles.stateText}>در حال بارگذاری تمرین‌ها</Text>
           </View>
-        ) : hasError ? (
+        ) : hasError && exercises.length === 0 ? (
           <View style={styles.stateContainer}>
             <Text style={styles.stateTitle}>بارگذاری انجام نشد</Text>
             <Text style={styles.stateText}>اتصال به اینترنت و آدرس API را بررسی کن و دوباره تلاش کن.</Text>
@@ -254,7 +261,16 @@ export default function ExercisesScreen() {
             windowSize={7}
             showsVerticalScrollIndicator={false}
             renderItem={renderExercise}
-            ListFooterComponent={exercises.length < total ? (
+            ListHeaderComponent={hasError ? (
+              <View style={styles.stateContainer}>
+                <Text style={styles.stateTitle}>تمرین‌های اخیر روی دستگاه</Text>
+                <Text style={styles.stateText}>کاتالوگ در دسترس نیست. فقط راهنماهای ذخیره‌شده نمایش داده می‌شوند.</Text>
+                <Pressable accessibilityRole="button" onPress={() => setReloadKey((current) => current + 1)} style={styles.retryButton}>
+                  <Text style={styles.retryButtonText}>تلاش دوباره</Text>
+                </Pressable>
+              </View>
+            ) : null}
+            ListFooterComponent={!hasError && exercises.length < total ? (
               <Pressable accessibilityRole="button" disabled={isLoadingMore} onPress={() => void loadMore()} style={styles.retryButton}>
                 <Text style={styles.retryButtonText}>{isLoadingMore ? "در حال بارگذاری" : loadMoreError ? "بارگذاری نشد؛ تلاش دوباره" : "نمایش بیشتر"}</Text>
               </Pressable>

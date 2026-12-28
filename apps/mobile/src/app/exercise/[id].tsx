@@ -4,23 +4,16 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { getCatalogExercise, loadCatalogRelease } from "../../features/exercises/catalog.api";
+import { CatalogUnavailableError, type CatalogExercise } from "../../features/exercises/catalog.api";
+import { exerciseDetailCache } from "../../features/exercises/exercise-detail-storage";
 import { resolveExerciseMediaAsset } from "../../features/exercises/exerciseMedia";
 import { useThemedStyles, type AppTheme } from "../../styles/useThemedStyles";
 import { getExerciseLabel } from "../../features/exercises/exercise-labels.fa";
 
-interface ExerciseDetail {
-  id: string;
-  name: string;
-  category: string;
-  bodyPart: string;
-  equipment: string;
-  instructions: string[];
+interface ExerciseDetail extends CatalogExercise {
   imageAsset: string | null;
   animationAsset: string | null;
-  muscleGroup: string;
-  secondaryMuscles: string[];
-  target: string;
+  cached: boolean;
 }
 
 type LoadState = "loading" | "ready" | "error";
@@ -32,6 +25,7 @@ export default function ExerciseDetailScreen() {
   const router = useRouter();
   const [detail, setDetail] = useState<ExerciseDetail | null>(null);
   const [loadState, setLoadState] = useState<LoadState>("loading");
+  const [unavailable, setUnavailable] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [selectedMedia, setSelectedMedia] = useState<MediaSelection>("animation");
   const [mediaFailed, setMediaFailed] = useState(false);
@@ -43,20 +37,13 @@ export default function ExerciseDetailScreen() {
       setLoadState("loading");
 
       try {
-        const [exercise, release] = await Promise.all([getCatalogExercise(id), loadCatalogRelease()]);
+        const { exercise, mediaBaseUrl, cached } = await exerciseDetailCache.load(id);
 
         const exerciseDetail: ExerciseDetail = {
-          id: exercise.id,
-          name: exercise.name,
-          category: exercise.category,
-          bodyPart: exercise.bodyPart,
-          equipment: exercise.equipment,
-          instructions: exercise.instructions,
-          imageAsset: resolveExerciseMediaAsset(exercise.image, release.mediaBaseUrl),
-          animationAsset: resolveExerciseMediaAsset(exercise.gifUrl, release.mediaBaseUrl),
-          muscleGroup: exercise.muscleGroup,
-          secondaryMuscles: exercise.secondaryMuscles,
-          target: exercise.target,
+          ...exercise,
+          cached,
+          imageAsset: resolveExerciseMediaAsset(exercise.image, mediaBaseUrl),
+          animationAsset: resolveExerciseMediaAsset(exercise.gifUrl, mediaBaseUrl),
         };
         if (isMounted) {
           setDetail(exerciseDetail);
@@ -67,6 +54,7 @@ export default function ExerciseDetailScreen() {
         console.error("Exercise detail could not be loaded.", error);
 
         if (isMounted) {
+          setUnavailable(error instanceof CatalogUnavailableError);
           setLoadState("error");
         }
       }
@@ -94,7 +82,7 @@ export default function ExerciseDetailScreen() {
     setMediaFailed(false);
   }
 
-  if (loadState === "loading") {
+  if (loadState === "loading" || (loadState === "ready" && detail?.id !== id)) {
     return (
       <SafeAreaView edges={["top", "bottom"]} style={styles.safeArea}>
         <View style={styles.stateContainer}>
@@ -113,7 +101,9 @@ export default function ExerciseDetailScreen() {
             <Ionicons color={theme.colors.text} name="chevron-forward" size={24} />
           </Pressable>
           <Text style={styles.errorTitle}>تمرین بارگذاری نشد</Text>
-          <Text style={styles.stateText}>دوباره تلاش کنید یا به فهرست تمرین‌ها برگردید.</Text>
+          <Text style={styles.stateText}>{unavailable
+            ? "نسخه‌ای از این تمرین روی دستگاه ذخیره نشده است. به اینترنت وصل شوید و دوباره تلاش کنید."
+            : "دوباره تلاش کنید یا به فهرست تمرین‌ها برگردید."}</Text>
           <Pressable accessibilityRole="button" onPress={() => setReloadKey((current) => current + 1)} style={styles.retryButton}>
             <Text style={styles.retryButtonText}>تلاش دوباره</Text>
           </Pressable>
@@ -132,6 +122,16 @@ export default function ExerciseDetailScreen() {
           <Text style={styles.topBarTitle}>راهنمای حرکت</Text>
           <View style={styles.topBarSpacer} />
         </View>
+
+        {detail.cached ? (
+          <View style={styles.offlineNote}>
+            <Ionicons color={theme.colors.primary} name="cloud-outline" size={17} />
+            <Text accessibilityLiveRegion="polite" style={styles.offlineNoteText}>نسخهٔ ذخیره‌شده روی دستگاه</Text>
+            <Pressable accessibilityRole="button" onPress={() => setReloadKey((current) => current + 1)}>
+              <Text style={styles.mediaFallbackText}>به‌روزرسانی</Text>
+            </Pressable>
+          </View>
+        ) : null}
 
         <View style={styles.mediaFrame}>
           {currentMediaAsset !== null && !mediaFailed ? (
@@ -270,10 +270,6 @@ export default function ExerciseDetailScreen() {
           )}
         </View>
 
-        <View style={styles.offlineNote}>
-          <Ionicons color={theme.colors.primary} name="cloud-outline" size={17} />
-          <Text style={styles.offlineNoteText}>برای بارگذاری راهنما به اینترنت نیاز است؛ رسانهٔ دیده‌شده ممکن است در کش دستگاه بماند.</Text>
-        </View>
       </ScrollView>
     </SafeAreaView>
   );
