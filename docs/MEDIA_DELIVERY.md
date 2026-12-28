@@ -24,7 +24,16 @@ This is a temporary delivery channel. GitHub's [acceptable use policy](https://d
 2. Before release, verify all catalog paths against the pinned Git commit and fetch representative JPG/GIF URLs from a real Android device on target networks. Check status, content type, size, redirects, load time and caching behavior.
 3. Test remote loading against the current source checkout; it has no local bundled exercise-media fallback. Capture failures and network cost without logging user activity or health data. Keep the previously published app release available for rollback.
 4. After device verification, ship the smaller build. Cache recently viewed exercise images/GIFs on disk; an uncached first view needs internet and has a clear retry state.
-5. Keep the last compatible release and media accessible during rollout. Confirm that existing local favorites and catalog IDs still resolve after update. Review source/redistribution rights and attribution before increasing public distribution.
+5. Keep the last compatible release and media accessible during rollout. Complete the [Myket upgrade checks](#myket-upgrade-checks) before distribution. Review source/redistribution rights and attribution before increasing public distribution.
+
+## Myket upgrade checks
+
+The legacy source in `v1-completed` stores local profiles and favorite exercise IDs in `gym-app.db`. Both source branches specify Android package `com.abolfazl.olympicgym`. The current mobile code uses API phone accounts and has no code that opens, imports, or deletes the legacy database. Existing profiles and favorites are unavailable in the new UI. A source comparison on 2026-12-28 found the same 1,324 unique IDs in the legacy mobile seed and the current published catalog source, so saved exercise IDs can still identify the same catalog entries.
+
+1. On a test Android device, install the current Myket build and record its version and version code. Create a test profile and save two exercises by name and ID.
+2. Install a release candidate over the existing installation using the same package and signing identity and a higher version code. Keep app storage intact. Record the candidate version code and Android version.
+3. Check onboarding, phone/password signup and sign-in, and open the two exercises from the API catalog. Check the fate of the test profile and favorites against the agreed upgrade behavior. Use only test data for the comparison.
+4. Before rollout, choose and deliver a way for existing users to access or recover their favorites and communicate what happens to local profiles. If that path is missing or fails the in-place test, keep the current Myket build available and hold the smaller release. Test any recovery path with the same seeded test profile and bookmarks before release.
 
 ## Later VPS switch
 

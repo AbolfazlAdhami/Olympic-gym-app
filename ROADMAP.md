@@ -31,8 +31,10 @@ This is the short entry checklist for M1, not a separate feature milestone that 
 - [ ] Verify keyboard scrolling and focus transitions on both the Android emulator and iOS.
 - [x] Add versioned API routes, request DTO validation, development Swagger docs, and automated coverage for session rotation/revocation, terminal-code expiry and reuse, profile ownership and validation errors.
 - [x] Admit signed-in users immediately after phone/password signup or sign-in, including to the main tabs and exercise detail routes. Keep terminal verification optional in development account settings.
-- [ ] Verify on Android that a new account can enter the app after signup, a returning user can sign in with a phone number and password, and signed-in users can browse exercises without a subscription. Check that signed-out users are routed to sign-in when opening a protected tab or exercise link.
-- [ ] Define and verify what happens to existing device-local profiles and favorites on update. The new mobile source no longer reads the former SQLite data.
+- [x] Verify mobile phone/password signup and returning-user sign-in. Confirmed by the project owner on 2026-12-28.
+- [ ] Verify on Android that signed-in users can browse exercises without a subscription and signed-out users are routed to sign-in when opening a protected tab or exercise link.
+- [x] Document the current treatment of device-local profiles and favorites and verify exercise ID compatibility with the legacy seed. See [the Myket upgrade checks](docs/MEDIA_DELIVERY.md#myket-upgrade-checks).
+- [ ] Verify an in-place Android upgrade from the published Myket build and resolve legacy profile and favorites access before rolling out the smaller build.
 
 ### Catalog and media migration
 
