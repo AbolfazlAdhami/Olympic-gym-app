@@ -9,6 +9,14 @@ These instructions apply to AI coding agents working in this repository. Read th
 4. Inspect the existing code and tests before proposing or editing files.
 5. Follow existing project conventions unless there is a documented reason to change them.
 
+## Framework documentation is required
+- Before implementing or changing framework APIs, first read the installed framework version from the app's `package.json` (and lockfile when needed), then consult official documentation for that version. Do not rely on model memory for framework behavior.
+- For Next.js, read the matching guides shipped in `apps/web/node_modules/next/dist/docs/` first when installed, then verify against the official versioned Next.js documentation when needed.
+- For NestJS, use the official NestJS documentation at `https://docs.nestjs.com/` and confirm the guidance matches the installed `@nestjs/*` major version.
+- For React Native and Expo, use the official React Native docs for the installed React Native version and the versioned Expo docs for the installed Expo SDK. Check Expo's compatibility guidance before using native modules or APIs.
+- Follow links from the official docs to the specific API being used. If the matching docs cannot be reached or found locally, pause framework-dependent implementation, state what documentation is unavailable, and continue only with independent work that does not depend on assumptions about that API.
+- In the task summary, identify the documentation/version checked when framework APIs materially shaped the implementation.
+
 ## Core principles
 - TypeScript-first for mobile, admin, API, and shared domain logic. The backend framework is NestJS (default Express adapter initially), not a standalone Express app. Follow Nest modules/controllers/providers/guards/pipes conventions.
 - React Native for mobile; React for admin web.
@@ -38,6 +46,17 @@ These instructions apply to AI coding agents working in this repository. Read th
 - Avoid breaking changes without migration plans.
 - Use accessible controls, readable Persian typography, and RTL-correct layout.
 - Do not mirror exercise media or anatomical visuals simply because the UI is RTL.
+
+## Senior engineering and product quality
+- Start from the user's task and the current product behavior. Make the smallest complete change that fits the existing architecture; do not refactor neighboring code just because it could be cleaner.
+- Prefer clear, direct code over clever abstractions. Introduce a helper, hook, component, or package when it gives a real boundary, removes repeated behavior, or makes a meaningful invariant easier to enforce.
+- Keep one source of truth for domain rules and contracts. Share stable types and pure domain logic where useful, but do not couple mobile or web UI directly to API persistence models.
+- Design for failure and state transitions: loading, empty, success, validation, offline, permission denied, and retry states should be intentional wherever relevant.
+- Before adding a dependency, check whether the repository already has a suitable primitive or package. Explain the benefit and compatibility impact in the task summary.
+- For visual work, inspect the existing screens, theme, typography, and shared components first. Build a coherent screen with hierarchy, spacing, contrast, readable Persian text, and a clear primary action. Use distinctive visual details only when they strengthen the product and remain consistent with the design system.
+- Avoid placeholder-looking interfaces, excessive cards, decorative gradients, arbitrary icon use, and one-off styling that competes with the content. Prefer reusable design tokens and components; add a new token only when it represents a repeated design decision.
+- Treat responsive behavior, accessibility, reduced motion, touch targets, and RTL as part of implementation rather than polish after the fact.
+- Keep components focused. Separate rendering from data access and domain decisions; avoid oversized screen components, duplicated state, and effects that can be replaced by derived state or event handlers.
 
 ## AI-specific rules
 - AI-generated exercise facts, nutrition facts, and safety content must be reviewed before publication unless sourced from an explicitly trusted provider with documented provenance.
@@ -69,8 +88,8 @@ These instructions apply to AI coding agents working in this repository. Read th
 2. Inspect related code and docs.
 3. Propose the smallest appropriate implementation plan.
 4. Implement only the task scope.
-5. Add tests and documentation updates.
-6. Run relevant checks; report commands/results honestly.
+5. Add or update tests and documentation when the behavior or contract calls for it.
+6. Run relevant checks when requested or needed to support the completion claim; report commands/results honestly.
 7. List changed files, decisions, limitations, and suggested next task.
 
 ## Commit conventions
