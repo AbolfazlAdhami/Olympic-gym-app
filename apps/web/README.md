@@ -22,26 +22,23 @@ Apply the current Prisma migrations before opening the account directories. From
 | Folder | Responsibility |
 | --- | --- |
 | `src/app` | Routes, metadata, and the root layout |
-| `src/features/landing` | Public landing page and its assets |
-| `src/features/catalog` | Exercise catalog requests, validation, and tests |
-| `src/features/staff/auth` | Sign-in, signup, server actions, and staff sessions |
-| `src/features/staff/admin` | Admin overview |
-| `src/features/staff/accounts` | User and student directories, assignments, coach approval |
-| `src/features/staff/programs` | Coach dashboard, program editor, saved programs, and contracts |
-| `src/components/ui` | Shared components with exported native-element prop types |
-| `src/lib` | Shared utilities |
-| `src/styles` | Global styles, theme tokens, and theme checks |
+| `public` | Landing images, Vazirmatn fonts and license, and the site icon |
+| `src/components` | Landing and staff components, plus shared UI primitives in `ui` |
+| `src/lib` | API endpoints, catalog requests, staff sessions, validation, and server actions |
+| `src/types` | Shared TypeScript types for the catalog, programs, and staff |
+| `src/utils` | Small, reusable helpers such as class-name composition and type guards |
+| `src/styles` | Global and landing styles, theme tokens, and theme checks |
 
-Keep route metadata in `app`, and keep page components, actions, and feature-specific tests with their feature. Use `InputField` for labeled controls and optional field errors, and `FormMessage` for form status and error feedback.
+Keep route metadata in `app`. Keep tests close to the code they exercise. Use `InputField` for labeled controls and optional field errors, and `FormMessage` for form status and error feedback.
 
 | Import | Usage |
 | --- | --- |
-| `@features/staff/admin` | Feature entry point with named exports from `index.ts` |
+| `@/components/staff/admin` | Named exports from a component directory |
 | `@ui` | Shared components and their prop types |
 | `@endpoints` | Relative API paths for catalog and staff requests |
-| `@/lib/api` | Shared utilities under `src` |
+| `@/lib/api`, `@/types/program`, `@/utils` | API configuration, shared types, and utilities under `src` |
 
-Each `page.tsx` declares a default-exported `Page` function and renders the feature component through its named import. Use Next.js `PageProps<"/route">` when reading `params` or `searchParams`, and await those values at the route before passing them to a feature. Declare route metadata and segment configuration in the route file when needed. Import server sessions and actions directly from their own modules.
+Each `page.tsx` declares a default-exported `Page` function and renders a component. Use Next.js `PageProps<"/route">` when reading `params` or `searchParams`, and await those values before passing them to the component. Declare route metadata and segment configuration in the route file when needed. Import server sessions and actions directly from their own modules under `lib/staff`.
 
 ## Theme and base styles
 

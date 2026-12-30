@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { StaffAccess } from "@features/staff/auth";
+import { StaffAccess } from "@/components/staff/auth";
 
 export const metadata: Metadata = {
   title: "ثبت‌نام کارکنان",

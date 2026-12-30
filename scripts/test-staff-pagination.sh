@@ -76,7 +76,7 @@ export OLYMPIC_TEST_WEB_URL="http://127.0.0.1:$web_port"
 web_dir="$work_dir/apps/web"
 palette_dir="$work_dir/apps/mobile/src/styles"
 mkdir -p "$web_dir" "$palette_dir"
-cp -R apps/web/src apps/web/package.json apps/web/postcss.config.mjs apps/web/tsconfig.json "$web_dir/"
+cp -R apps/web/src apps/web/public apps/web/package.json apps/web/postcss.config.mjs apps/web/tsconfig.json "$web_dir/"
 # The web theme test imports the shared colors through this sibling path.
 cp apps/mobile/src/styles/palettes.ts "$palette_dir/"
 ln -s "$PWD/node_modules" "$web_dir/node_modules"

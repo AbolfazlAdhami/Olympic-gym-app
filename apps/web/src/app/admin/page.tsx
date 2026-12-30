@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AdminDashboard } from "@features/staff/admin";
+import { AdminDashboard } from "@/components/staff/admin";
 
 export const metadata: Metadata = {
   title: "داشبورد مدیریت",

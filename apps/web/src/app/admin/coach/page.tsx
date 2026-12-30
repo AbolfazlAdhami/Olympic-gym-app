@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CoachDashboard } from "@features/staff/programs";
+import { CoachDashboard } from "@/components/staff/programs";
 
 export const metadata: Metadata = {
   title: "برنامه‌نویسی مربی",

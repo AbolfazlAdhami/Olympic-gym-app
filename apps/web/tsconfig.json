@@ -24,7 +24,6 @@
     "resolveJsonModule": true,
     "paths": {
       "@/*": ["./src/*"],
-      "@features/*": ["./src/features/*"],
       "@ui": ["./src/components/ui"],
       "@ui/*": ["./src/components/ui/*"],
       "@endpoints": ["./src/lib/endpoints/index.ts"]

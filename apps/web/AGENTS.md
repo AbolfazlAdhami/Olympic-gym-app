@@ -14,9 +14,9 @@ This is the Next.js staff and public web application in a Persian-first product.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
-## Next.js version and documentation
+## This is NOT the Next.js you know
 
-Before writing or changing Next.js code, read the installed `next` version from `package.json` and consult the matching guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the package may not be visible from the repo root). Verify version-sensitive behavior against the official Next.js documentation for that version. Heed deprecation notices and do not rely on memory when docs disagree.
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 

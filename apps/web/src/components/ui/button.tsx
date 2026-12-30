@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { cn } from "@/lib/utils";
+import { cn } from "@/utils";
 
 const variants = {
   primary: "border-transparent bg-primary text-primary-foreground enabled:hover:bg-primary-hover",
