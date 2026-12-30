@@ -1,5 +1,7 @@
+import Image from "next/image";
 import Link from "next/link";
 import { HeroVisual } from "./hero-visual";
+import { LandingPlans } from "./landing-plans";
 import styles from "@/styles/landing.module.css";
 
 const storeUrl = "https://myket.ir/app/com.abolfazl.olympicgym";
@@ -37,10 +39,11 @@ export default function LandingPage() {
   return (
     <div className={styles.landing}>
       <header className={`${styles.header} ${styles.frame}`}>
-        <Link className="wordmark" href="/" aria-label="المپیک، صفحهٔ اصلی" lang="en" dir="ltr">
-          <span className="brand-mark" aria-hidden="true" /> OLYMPIC
+        <Link className={styles.brand} href="/" aria-label="المپیک، صفحهٔ اصلی">
+          <Image src="/images/olympic-navbar.svg" alt="" width={135} height={38} loading="eager" unoptimized />
         </Link>
         <nav aria-label="ناوبری اصلی">
+          <a href="#plans">پلن‌ها</a>
           <a href="#features">امکانات اپ</a>
           <Link href={coachPanel}>پنل مربی</Link>
           <Link href={coachSignup}>ثبت‌نام مربی</Link>
@@ -64,6 +67,8 @@ export default function LandingPage() {
           </div>
           <HeroVisual />
         </section>
+
+        <LandingPlans storeUrl={storeUrl} coachSignup={coachSignup} />
 
         <section className={`${styles.features} ${styles.frame}`} id="features" aria-labelledby="features-title">
           <h2 id="features-title">امکانات نسخهٔ جدید المپیک</h2>

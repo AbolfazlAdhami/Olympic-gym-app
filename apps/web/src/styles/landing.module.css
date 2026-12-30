@@ -35,6 +35,13 @@
   border-block-end: 1px solid var(--landing-border);
 }
 
+.brand {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
 .header nav {
   display: flex;
   flex-wrap: wrap;
@@ -177,14 +184,73 @@
   font-size: 0.76rem;
 }
 
-.features {
-  padding-block: 1.6rem 3.5rem;
-  border-block-start: 1px solid var(--landing-border);
+.plans {
+  padding-block: 0 clamp(2.5rem, 5vw, 4.5rem);
 }
 
+.plans h2,
 .features h2 {
   margin-block-end: 1.2rem;
   font-size: clamp(1.65rem, 3vw, 2.35rem);
+}
+
+.planGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.planCard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: clamp(1.1rem, 2.5vw, 1.7rem);
+  border-block-start: 2px solid var(--landing-border);
+  border-radius: var(--radius-panel);
+  background: #211a16;
+}
+
+.proPlan {
+  border-block-start-color: var(--landing-orange);
+  background: #2a1b15;
+}
+
+.planCard h3 {
+  font-size: 1.28rem;
+  font-weight: 700;
+}
+
+.planStatus {
+  margin-block: 0.3rem 0.9rem;
+  color: var(--landing-orange);
+  font-size: 0.9rem;
+}
+
+.planCard ul {
+  display: grid;
+  gap: 0.55rem;
+  padding-inline-start: 1.1rem;
+  color: var(--landing-muted);
+  list-style: disc;
+}
+
+.landing .planAction {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-block-start: auto;
+  padding-block-start: 0.5rem;
+  color: var(--landing-orange);
+  font-weight: 700;
+}
+
+.landing .planAction:hover {
+  text-decoration: underline;
+}
+
+.features {
+  padding-block: 1.6rem 3.5rem;
+  border-block-start: 1px solid var(--landing-border);
 }
 
 .featureGrid {
@@ -282,6 +348,7 @@
     padding: 0.7rem 1.1rem 1.8rem 1.5rem;
   }
 
+  .planGrid,
   .featureGrid,
   .coaching {
     grid-template-columns: minmax(0, 1fr);
