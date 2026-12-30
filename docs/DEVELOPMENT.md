@@ -71,6 +71,19 @@ If `request.failed` reports `stage: network` and no HTTP status appears, start t
 
 `npm run dev:api` compiles once at startup. After changing API routes, restart the running process and check `GET /api/v1/catalog/exercises/0001/related`. If an older process returns 404 for this route, the mobile app selects up to six suggestions from the first page of the exercise's category.
 
+### Android catalog access checks
+
+Use an Android emulator with a development build and a local API. Keep one test account unverified and without a subscription. The standalone app uses the `olympic-gym` scheme. To open the exercise tab and a known exercise, run:
+
+```sh
+adb shell am start -W -a android.intent.action.VIEW -d 'olympic-gym://exercises' com.abolfazl.olympicgym
+adb shell am start -W -a android.intent.action.VIEW -d 'olympic-gym://exercise/0025' com.abolfazl.olympicgym
+```
+
+1. While signed out, test each link from a cold start and with the public home open. Both links should open sign-in directly, with no catalog screen visible during startup. Verify that a regular launch still opens onboarding or the public home, as appropriate.
+2. Sign in with the test account and repeat. The first link should open the catalog and the second should open exercise `0025`, without a verification or subscription prompt.
+3. Sign out and reopen both links. Check that Android Back does not reveal signed-in content.
+
 ## Exercise catalog device checks
 
 Check that exercise cards use two columns when width and text size permit and a single column on narrow displays or at larger text sizes. In both themes, verify home shortcuts, profile navigation, and the exercise search and filter controls.

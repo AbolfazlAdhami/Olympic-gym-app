@@ -36,14 +36,30 @@ export function parseCatalog(value: unknown): CatalogExercise[] {
   const ids = new Set<string>();
 
   return value.map((item: unknown) => {
-    if (!isRecord(item) || !isNonEmptyString(item.id) || !/^[0-9]{4}$/.test(item.id) || ids.has(item.id) ||
-      !isNonEmptyString(item.name) || !isNonEmptyString(item.category) || !isNonEmptyString(item.body_part) ||
-      !isNonEmptyString(item.equipment) || !isStringArray(item.instructions) || item.instructions.length === 0 ||
-      !isNonEmptyString(item.muscle_group) || !isStringArray(item.secondary_muscles) ||
-      !isNonEmptyString(item.target) || !isNonEmptyString(item.media_id) ||
-      !isNonEmptyString(item.image) || !/^images\/[^/]+\.(?:jpe?g|png)$/i.test(item.image) || item.image.includes("..") ||
-      !isNonEmptyString(item.gif_url) || !/^videos\/[^/]+\.gif$/i.test(item.gif_url) || item.gif_url.includes("..") ||
-      !isNonEmptyString(item.created_at) || Number.isNaN(Date.parse(item.created_at))) {
+    if (
+      !isRecord(item) ||
+      !isNonEmptyString(item.id) ||
+      !/^[0-9]{4}$/.test(item.id) ||
+      ids.has(item.id) ||
+      !isNonEmptyString(item.name) ||
+      !isNonEmptyString(item.category) ||
+      !isNonEmptyString(item.body_part) ||
+      !isNonEmptyString(item.equipment) ||
+      !isStringArray(item.instructions) ||
+      item.instructions.length === 0 ||
+      !isNonEmptyString(item.muscle_group) ||
+      !isStringArray(item.secondary_muscles) ||
+      !isNonEmptyString(item.target) ||
+      !isNonEmptyString(item.media_id) ||
+      !isNonEmptyString(item.image) ||
+      !/^images\/[^/]+\.(?:jpe?g|png)$/i.test(item.image) ||
+      item.image.includes("..") ||
+      !isNonEmptyString(item.gif_url) ||
+      !/^videos\/[^/]+\.gif$/i.test(item.gif_url) ||
+      item.gif_url.includes("..") ||
+      !isNonEmptyString(item.created_at) ||
+      Number.isNaN(Date.parse(item.created_at))
+    ) {
       throw new Error("Catalog contains an invalid or duplicate exercise");
     }
     ids.add(item.id);

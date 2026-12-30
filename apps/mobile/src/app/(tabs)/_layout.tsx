@@ -2,9 +2,18 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Tabs } from "expo-router";
 import { StyleSheet, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { RequireCatalogSession } from "../../features/account/require-catalog-session";
 import { useAppTheme } from "../../styles/useThemedStyles";
 
 export default function TabLayout() {
+  return (
+    <RequireCatalogSession>
+      <AuthenticatedTabs />
+    </RequireCatalogSession>
+  );
+}
+
+function AuthenticatedTabs() {
   const theme = useAppTheme();
   const { bottom } = useSafeAreaInsets();
   const { fontScale } = useWindowDimensions();

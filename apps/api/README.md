@@ -31,7 +31,8 @@ In local development, OpenAPI documentation is available at `http://localhost:30
 
 | Route | Purpose |
 | --- | --- |
-| `GET /api/v1/health` | Process readiness |
+| `GET /api/v1/health` | Process liveness |
+| `GET /api/v1/health/ready` | Database connectivity, with HTTP 503 when the check fails |
 | `GET /api/v1/catalog/release` | Release ID, schema version, record count, SHA-256 and public media base URL |
 | `GET /api/v1/catalog/exercises?offset=0&limit=30` | Paginated free catalog with combinable `search`, `category`, and `equipment` filters. Search matches exercise names and IDs and accepts Persian and Arabic spelling and digit variants. |
 | `GET /api/v1/catalog/exercises/:id` | Free exercise detail with stable relative media paths |
@@ -92,3 +93,7 @@ npm run staff:invite -w @gym-app/api -- coach <phone>
 ```
 
 Use `admin` in place of `coach` for an admin invitation. Choose a phone number without an existing account. The command prints a single-use code for private delivery to the intended recipient. It expires in 24 hours. Staff redeem it at `/admin/signup` and sign in at `/admin/login`. Reverting the application can leave the additive tables in place to preserve staff accounts and programs.
+
+## VPS deployment
+
+Use the [VPS runbook](../../docs/API_DEPLOYMENT.md) for versioned migrations, existing database baselining, HTTPS, monitoring, and backup recovery.

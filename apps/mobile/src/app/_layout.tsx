@@ -50,9 +50,9 @@ function AppLayout() {
           <Stack.Screen name="login" />
           <Stack.Screen name="register" />
           <Stack.Screen name="preview/[feature]" />
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="exercise/[id]" />
           <Stack.Protected guard={canEnterApp(account)}>
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="exercise/[id]" />
             <Stack.Screen name="account" />
             <Stack.Screen name="program" />
             <Stack.Screen name="weight-progress" />

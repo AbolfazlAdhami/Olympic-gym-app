@@ -5,6 +5,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { RequireCatalogSession } from "../../features/account/require-catalog-session";
 import { CatalogUnavailableError, listRelatedExercises, type CatalogExercise, type CatalogListItem } from "../../features/exercises/catalog.api";
 import { getExerciseLabel } from "../../features/exercises/exercise-labels.fa";
 import { CatalogIcon, ExerciseCardMetadata } from "../../features/exercises/exercise-icons";
@@ -30,6 +31,14 @@ const mediaModes = [
 ] as const;
 
 export default function ExerciseDetailScreen() {
+  return (
+    <RequireCatalogSession>
+      <ExerciseDetailContent />
+    </RequireCatalogSession>
+  );
+}
+
+function ExerciseDetailContent() {
   const [theme, styles] = useThemedStyles(createStyles);
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();

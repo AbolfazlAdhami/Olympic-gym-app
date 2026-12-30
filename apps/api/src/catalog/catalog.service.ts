@@ -60,11 +60,7 @@ export class CatalogService {
 
   list(options: { offset: number; limit: number; search?: string; category?: string; equipment?: string }) {
     const terms = exerciseSearchTerms(options.search ?? "");
-    const filtered = this.catalog.filter(
-      (item) => (!options.category || item.category === options.category)
-        && (!options.equipment || item.equipment === options.equipment)
-        && matchesExerciseSearch(item, terms),
-    );
+    const filtered = this.catalog.filter((item) => (!options.category || item.category === options.category) && (!options.equipment || item.equipment === options.equipment) && matchesExerciseSearch(item, terms));
     const items = filtered.slice(options.offset, options.offset + options.limit).map(summarizeExercise);
     return { items, total: filtered.length, offset: options.offset, limit: options.limit, releaseId: this.releaseId };
   }

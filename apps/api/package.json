@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "tsc -p tsconfig.json && node dist/main.js",
     "generate": "prisma generate",
+    "db:migrate:deploy": "prisma migrate deploy",
     "seed:check": "node --import tsx prisma/seed-exercises.ts --check",
     "seed": "prisma db seed",
     "staff:invite": "node --import tsx prisma/invite-staff.ts",

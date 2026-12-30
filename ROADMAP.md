@@ -31,7 +31,8 @@ This is the short entry checklist for M1, not a separate feature milestone that 
 ### API and identity
 
 - [x] Set up the modular NestJS API, local PostgreSQL 17 in Compose, Prisma 7 models and a development seed. Local provisioning used `prisma db push`; the exercise seed was verified with 1,324 rows.
-- [ ] Set up the production VPS with versioned database migrations, HTTPS, environment secrets, backups, health checks and logs without sensitive payloads.
+- [x] Add a versioned database baseline, a database readiness endpoint, and the [VPS deployment and recovery runbook](docs/API_DEPLOYMENT.md).
+- [ ] Rehearse the database migration and backup restore on PostgreSQL 17, then configure the production VPS and verify HTTPS, secrets, monitoring, and logs without sensitive payloads.
 - [x] Implement phone-number and password signup/sign-in, including normalization of Persian and Arabic digits and support for Iranian local numbers.
 - [x] Implement development-only terminal verification, refresh-token rotation and revocation, sign-out, and account-scoped profile access. Add per-process request limits for auth.
 - [x] Add Persian onboarding, mobile signup/sign-in and phone code entry, and secure token storage.
@@ -40,7 +41,8 @@ This is the short entry checklist for M1, not a separate feature milestone that 
 - [x] Add versioned API routes, request DTO validation, development Swagger docs, and automated coverage for session rotation/revocation, terminal-code expiry and reuse, profile ownership and validation errors.
 - [x] Admit signed-in users immediately after phone/password signup or sign-in, including to the main tabs and exercise detail routes. Keep terminal verification optional in development account settings.
 - [x] Verify mobile phone/password signup and returning-user sign-in. Confirmed by the project owner on 2026-12-28.
-- [ ] Verify on Android that signed-in users can browse exercises without a subscription and signed-out users are routed to sign-in when opening a protected tab or exercise link.
+- [x] Route signed-out users to sign-in when opening a tab or exercise link. Admit signed-in users before phone verification and without a subscription.
+- [ ] Run the [Android catalog access checks](docs/DEVELOPMENT.md#android-catalog-access-checks) for signed-out and signed-in users.
 - [x] Document the current treatment of device-local profiles and favorites and verify exercise ID compatibility with the legacy seed. See [the Myket upgrade checks](docs/MEDIA_DELIVERY.md#myket-upgrade-checks).
 - [ ] Verify an in-place Android upgrade from the published Myket build and resolve legacy profile and favorites access before rolling out the smaller build.
 
