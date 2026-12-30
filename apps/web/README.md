@@ -13,7 +13,9 @@ Open [the landing page](http://localhost:3000) or [staff sign-in](http://localho
 
 To connect the dashboard, complete the [API setup and staff invitation steps](../api/README.md), then start the API with `npm run dev:api`. The web server defaults to `http://127.0.0.1:3001/api/v1`. Copy `.env.example` to `.env.local` inside this workspace and adjust `OLYMPIC_API_BASE_URL` for a different API address.
 
-Redeem an invitation at [staff signup](http://localhost:3000/admin/signup), then sign in with the invited phone number and password. Admins land at `/admin`. Coaches land at `/admin/coach`, where they can find published exercises, build multi-day programs, and search and open their own saved programs. Admins can also view all staff programs.
+Admins redeem an invitation at [staff signup](http://localhost:3000/admin/signup) and land at `/admin` after signing in. Coaches can apply at [coach signup](http://localhost:3000/admin/coach-signup). An admin approves new coaches under **درخواست‌های مربی‌گری**. Approved coaches sign in at `/admin/login` and land at `/admin/coach`, where they can find published exercises and create, search, and open their own programs. Admins can view all staff programs.
+
+Apply the current Prisma migrations before opening the account directories. From `/admin`, open **کاربران** or **مربی‌ها** to see registered accounts. Use the coach and member phone numbers in **مدیریت شاگردان مربی** to add or remove an assignment. A coach opens **شاگردان من** from their dashboard to see their assigned members.
 
 ## Theme and base styles
 
@@ -34,3 +36,5 @@ npm run test -w @gym-app/web
 npm run build -w @gym-app/web
 npm run start -w @gym-app/web
 ```
+
+From the repository root, run `npm run test:staff-dashboards` to check the admin directory, student assignments, and saved-program ownership and pagination. Run `npm run test:coach-signup` to check signup, pending access restrictions, admin approval, and program creation after approval. Both commands require the project's Node version, installed npm dependencies, OpenSSL, and Docker. Each uses a disposable PostgreSQL 17 database, isolated Next.js build, and temporary ports, then cleans up on exit. `npm run test:staff-pagination` remains an alias for the dashboard checks.

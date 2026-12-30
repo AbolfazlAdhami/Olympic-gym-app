@@ -38,6 +38,9 @@ export default async function AdminPage({
         </Link>
         <nav aria-label="ناوبری مدیریت">
           <a href="#overview">نمای کلی</a>
+          <Link href="/admin/users">کاربران</Link>
+          <Link href="/admin/users?role=coach">مربی‌ها</Link>
+          <Link href="/admin/coach-applications">درخواست‌های مربی‌گری</Link>
           <a href="#catalog">فهرست حرکات</a>
           <Link href="/admin/coach">برنامه‌های تمرینی</Link>
           <Link href="/">صفحهٔ اصلی</Link>

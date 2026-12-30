@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function StaffLoginPage({ searchParams }: { searchParams: Promise<{ activated?: string }> }) {
-  return <StaffAccess mode="login" activated={(await searchParams).activated === "1"} />;
+export default async function StaffLoginPage({ searchParams }: { searchParams: Promise<{ registered?: string; applied?: string }> }) {
+  const { registered, applied } = await searchParams;
+  return <StaffAccess mode="login" registered={registered === "1"} applied={applied === "1"} />;
 }

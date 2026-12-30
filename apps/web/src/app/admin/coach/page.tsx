@@ -5,8 +5,12 @@ import { isProgramSummary, requireStaff, staffRequest } from "@/lib/staff";
 import { staffLogout } from "../actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { pageSize, readCatalogExercises, readCatalogFilters } from "@/lib/catalog";
+import { pageSize, readCatalogExercises } from "@/lib/catalog";
 import { ProgramDraft } from "./program-draft";
+import { SavedPrograms } from "./saved-programs";
+import {
+  coachWorkspaceLink, coachWorkspacePath, maxProgramPage, programPageSize, readCoachWorkspaceFilters, type CoachWorkspaceQuery,
+} from "./workspace-filters";
 
 export const metadata: Metadata = {
   title: "برنامه‌نویسی مربی",
@@ -15,19 +19,24 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default async function CoachPage({ searchParams }: { searchParams: Promise<{ q?: string | string[]; page?: string | string[]; program?: string }> }) {
-  const role = await requireStaff();
+const number = new Intl.NumberFormat("fa-IR");
 
-  const query = await searchParams;
-  const { search, page } = readCatalogFilters(query);
-  const programQuery = typeof query.program === "string" ? query.program.trim().slice(0, 100) : "";
-  const [exercises, programResult] = await Promise.all([readCatalogExercises(search, page), staffRequest(`staff/programs?${new URLSearchParams({ q: programQuery })}`)]);
-  const programs = Array.isArray(programResult.data) && programResult.data.every(isProgramSummary) ? programResult.data : null;
-  const pageLink = (target: number) => ({
-    pathname: "/admin/coach",
-    query: { q: search || undefined, page: target, program: programQuery || undefined },
+export default async function CoachPage({ searchParams }: { searchParams: Promise<CoachWorkspaceQuery> }) {
+  const role = await requireStaff();
+  const filters = readCoachWorkspaceFilters(await searchParams);
+  const { catalogSearch, catalogPage, programQuery, programPage } = filters;
+  const programParams = new URLSearchParams({
+    q: programQuery,
+    offset: String((programPage - 1) * programPageSize),
+    limit: String(programPageSize + 1),
   });
-  const number = new Intl.NumberFormat("fa-IR");
+  const [exercises, programResult] = await Promise.all([
+    readCatalogExercises(catalogSearch, catalogPage),
+    staffRequest(`staff/programs?${programParams}`),
+  ]);
+  const programRows = Array.isArray(programResult.data) && programResult.data.every(isProgramSummary) ? programResult.data : null;
+  const programs = programRows?.slice(0, programPageSize);
+  const hasNextProgramPage = programPage < maxProgramPage && (programRows?.length ?? 0) > programPageSize;
 
   return (
     <main className="mx-auto grid w-full max-w-6xl gap-6 px-5 py-10 md:px-8">
@@ -42,62 +51,41 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
             </Button>
           </form>
         </div>
-        <h1 className="text-3xl font-bold sm:text-4xl">ساخت برنامهٔ تمرینی</h1>
-        <p className="text-muted-foreground">حرکات را از فهرست المپیک انتخاب و برنامه را ذخیره کنید.</p>
+        <h1 className="text-3xl font-bold sm:text-4xl">{role === "coach" ? "داشبورد مربی" : "برنامه‌های تمرینی"}</h1>
+        <nav className="flex flex-wrap gap-4" aria-label="ناوبری برنامه‌های تمرینی">
+          {role === "coach" && <Link className="text-primary-text underline" href="/admin/coach/students">شاگردان من</Link>}
+          <a className="text-primary-text underline" href="#programs-title">برنامه‌های ذخیره‌شده</a>
+          <a className="text-primary-text underline" href="#program-builder">حرکات و ساخت برنامه</a>
+        </nav>
       </header>
 
-      <section className="grid gap-3" aria-labelledby="programs-title">
-        <h2 id="programs-title">برنامه‌های ذخیره‌شده</h2>
-        <Form action="/admin/coach" className="grid max-w-lg gap-1">
-          <label htmlFor="program-query">جست‌وجو با نام برنامه</label>
-          {search && <input type="hidden" name="q" value={search} />}
-          <div className="flex gap-2">
-            <Input id="program-query" name="program" key={programQuery} defaultValue={programQuery} maxLength={100} />
-            <Button type="submit" variant="outline">
-              جست‌وجو
-            </Button>
-          </div>
-        </Form>
-        {!programs ? (
-          <p className="text-muted-foreground">فهرست برنامه‌ها در دسترس نیست.</p>
-        ) : programs.length === 0 ? (
-          <p className="text-muted-foreground">برنامه‌ای پیدا نشد.</p>
-        ) : (
-          <ul className="grid gap-2">
-            {programs.map((program) => (
-              <li key={program.id}>
-                <Link className="text-primary-text underline" href={`/admin/coach/programs/${program.id}`}>
-                  {program.title}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <SavedPrograms filters={filters} programs={programs} hasNextProgramPage={hasNextProgramPage} />
 
-      <Form action="/admin/coach" className="grid max-w-lg gap-1">
+      <h2 className="text-xl font-bold" id="program-builder">حرکات و ساخت برنامه</h2>
+      <Form action={coachWorkspacePath} className="grid max-w-lg gap-1">
         {programQuery && <input type="hidden" name="program" value={programQuery} />}
+        {programPage > 1 && <input type="hidden" name="programPage" value={programPage} />}
         <label htmlFor="exercise-query" className="font-bold">
           جست‌وجوی حرکات
         </label>
         <div className="flex gap-2">
-          <Input id="exercise-query" name="q" key={search} defaultValue={search} maxLength={100} />
+          <Input id="exercise-query" name="q" key={catalogSearch} defaultValue={catalogSearch} maxLength={100} />
           <Button type="submit">جست‌وجو</Button>
         </div>
       </Form>
 
       <ProgramDraft exercises={exercises?.items ?? null} />
 
-      {exercises && (page > 1 || page * pageSize < exercises.total) && (
+      {exercises && (catalogPage > 1 || catalogPage * pageSize < exercises.total) && (
         <nav className="flex flex-wrap gap-4 text-sm" aria-label="صفحه‌بندی حرکات">
-          {page > 1 && (
-            <Link className="text-primary-text underline" href={pageLink(page - 1)} prefetch={false}>
+          {catalogPage > 1 && (
+            <Link className="text-primary-text underline" href={coachWorkspaceLink(filters, { catalogPage: catalogPage - 1 })} prefetch={false}>
               صفحهٔ قبل
             </Link>
           )}
-          <span>صفحهٔ {number.format(page)}</span>
-          {page * pageSize < exercises.total && (
-            <Link className="text-primary-text underline" href={pageLink(page + 1)} prefetch={false}>
+          <span>صفحهٔ {number.format(catalogPage)}</span>
+          {catalogPage * pageSize < exercises.total && (
+            <Link className="text-primary-text underline" href={coachWorkspaceLink(filters, { catalogPage: catalogPage + 1 })} prefetch={false}>
               صفحهٔ بعد
             </Link>
           )}

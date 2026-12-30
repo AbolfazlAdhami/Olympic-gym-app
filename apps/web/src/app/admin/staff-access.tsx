@@ -7,10 +7,11 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { staffAccessAction } from "./actions";
 
-export function StaffAccess({ mode, activated }: { mode: "login" | "signup"; activated?: boolean }) {
+export function StaffAccess({ mode, registered, applied }: { mode: "login" | "signup" | "coach"; registered?: boolean; applied?: boolean }) {
   const [state, action, pending] = useActionState(staffAccessAction.bind(null, mode), {});
   const signup = mode === "signup";
-  const title = signup ? "ثبت‌نام کارکنان" : "ورود کارکنان";
+  const coach = mode === "coach";
+  const title = coach ? "ثبت‌نام مربی" : signup ? "ثبت‌نام با دعوت‌نامه" : "ورود کارکنان";
 
   return (
     <main className="mx-auto grid min-h-svh w-full max-w-5xl content-center gap-8 px-5 py-12 md:grid-cols-2 md:items-center md:gap-16">
@@ -21,8 +22,10 @@ export function StaffAccess({ mode, activated }: { mode: "login" | "signup"; act
       </header>
 
       <Card className="grid gap-5 p-6 sm:p-8" aria-labelledby="access-title">
-        <h2 id="access-title" className="text-xl">{signup ? "فعال‌سازی حساب با دعوت‌نامه" : "ورود با شمارهٔ همراه"}</h2>
-        {activated && <p role="status" className="text-sm text-muted-foreground">حساب فعال شد. وارد شوید.</p>}
+        <h2 id="access-title" className="text-xl">{coach ? "درخواست مربی‌گری" : signup ? "اطلاعات دعوت‌نامه" : "ورود با شمارهٔ همراه"}</h2>
+        {coach && <p>پس از تأیید مدیر می‌توانید وارد داشبورد مربی شوید.</p>}
+        {registered && <p role="status">ثبت‌نام انجام شد. اگر مربی هستید، پس از تأیید مدیر می‌توانید وارد شوید.</p>}
+        {applied && <p role="status">درخواست ثبت شد و در انتظار تأیید مدیر است.</p>}
         <form action={action} className="grid gap-4">
           <fieldset disabled={pending} className="grid gap-4">
             <div className="grid gap-1">
@@ -37,15 +40,16 @@ export function StaffAccess({ mode, activated }: { mode: "login" | "signup"; act
             )}
             <div className="grid gap-1">
               <label htmlFor="staff-password">رمز عبور</label>
-              <Input id="staff-password" name="password" type="password" required minLength={12} maxLength={128} dir="ltr" autoComplete={signup ? "new-password" : "current-password"} />
+              <Input id="staff-password" name="password" type="password" required minLength={12} maxLength={128} dir="ltr" autoComplete={mode !== "login" ? "new-password" : "current-password"} />
             </div>
-            <Button type="submit">{pending ? "در حال بررسی…" : signup ? "فعال‌سازی حساب" : "ورود"}</Button>
+            <Button type="submit">{pending ? "در حال بررسی…" : coach ? "ثبت درخواست" : signup ? "ثبت‌نام" : "ورود"}</Button>
           </fieldset>
           {state.error && <p role="alert" className="text-sm text-primary-text">{state.error}</p>}
         </form>
-        <Link className="w-fit text-sm font-bold text-primary-text underline underline-offset-4" href={signup ? "/admin/login" : "/admin/signup"}>
-          {signup ? "بازگشت به ورود" : "ثبت‌نام با دعوت‌نامه"}
+        <Link className="w-fit text-sm font-bold text-primary-text underline underline-offset-4" href={mode === "login" ? "/admin/coach-signup" : "/admin/login"}>
+          {mode === "login" ? "ثبت‌نام مربی" : "بازگشت به ورود"}
         </Link>
+        {mode === "login" && <Link href="/admin/signup" className="w-fit text-sm text-primary-text underline">ثبت‌نام با دعوت‌نامه</Link>}
       </Card>
     </main>
   );

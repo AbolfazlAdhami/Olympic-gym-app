@@ -2,11 +2,11 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { clearStaffSession, isProgramSummary, setStaffSession, staffRequest } from "@/lib/staff";
+import { clearStaffSession, isProgramSummary, requireStaff, setStaffSession, staffRequest } from "@/lib/staff";
 
 type FormState = { error?: string };
 
-export async function staffAccessAction(mode: "login" | "signup", _state: FormState, form: FormData): Promise<FormState> {
+export async function staffAccessAction(mode: "login" | "signup" | "coach", _state: FormState, form: FormData): Promise<FormState> {
   const phone = form.get("phone");
   const password = form.get("password");
   const inviteCode = form.get("inviteCode");
@@ -20,23 +20,55 @@ export async function staffAccessAction(mode: "login" | "signup", _state: FormSt
       return { error: "کد دعوت را بررسی کنید." };
     }
     const signup = await staffRequest("staff/signup", "POST", { phone, password, inviteCode: inviteCode.trim() });
-    if (signup.status === 204) redirect("/admin/login?activated=1");
+    if (signup.status === 204) redirect("/admin/login?registered=1");
     return { error: signup.status === 503
       ? "سرویس ثبت‌نام در دسترس نیست. دوباره تلاش کنید."
       : "ثبت‌نام انجام نشد. شماره و دعوت‌نامه را بررسی کنید." };
   }
 
+  if (mode === "coach") {
+    const result = await staffRequest("staff/coach-applications", "POST", { phone, password });
+    if (result.status === 204) redirect("/admin/login?applied=1");
+    return { error: result.status === 503
+      ? "سرویس ثبت‌نام در دسترس نیست. دوباره تلاش کنید."
+      : "ثبت درخواست انجام نشد. شمارهٔ همراه و رمز عبور را بررسی کنید." };
+  }
+
   const login = await staffRequest("staff/login", "POST", { phone, password });
   const role = login.status === 200 ? await setStaffSession(login.data) : null;
   if (role) redirect(role === "admin" ? "/admin" : "/admin/coach");
+  if (login.status === 409) return { error: "درخواست مربی‌گری شما در انتظار تأیید مدیر است." };
   return { error: login.status === 503
     ? "سرویس ورود در دسترس نیست. دوباره تلاش کنید."
     : "ورود انجام نشد. شماره و رمز عبور را بررسی کنید." };
 }
 
+export async function approveCoach(form: FormData) {
+  await requireStaff(true);
+  const id = form.get("id");
+  if (typeof id !== "string" || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) {
+    redirect("/admin/coach-applications?result=error");
+  }
+  const result = await staffRequest(`staff/coach-applications/${id}/approve`, "POST");
+  redirect(`/admin/coach-applications?result=${result.status === 204 ? "approved" : "error"}`);
+}
+
 export async function staffLogout() {
   await clearStaffSession();
   redirect("/admin/login");
+}
+
+export async function setCoachStudent(form: FormData) {
+  await requireStaff(true);
+  const coachPhone = form.get("coachPhone");
+  const studentPhone = form.get("studentPhone");
+  const intent = form.get("intent");
+  if (typeof coachPhone !== "string" || typeof studentPhone !== "string" || (intent !== "assign" && intent !== "remove")) {
+    redirect("/admin/users?assignment=invalid");
+  }
+  const result = await staffRequest("staff/coach-students", "POST", { coachPhone, studentPhone, assigned: intent === "assign" });
+  const status = result.status === 204 ? intent : result.status === 503 ? "unavailable" : "invalid";
+  redirect(`/admin/users?assignment=${status}`);
 }
 
 export async function saveProgram(_state: FormState, form: FormData): Promise<FormState> {

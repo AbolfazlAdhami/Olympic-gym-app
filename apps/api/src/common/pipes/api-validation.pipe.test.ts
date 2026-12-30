@@ -3,11 +3,24 @@ import { test } from "node:test";
 import { HttpException } from "@nestjs/common";
 import { SignupDto } from "../../auth/dto/credentials.dto.js";
 import { ConfirmPhoneDto } from "../../auth/dto/confirm-phone.dto.js";
+import { StaffProgramSearchDto } from "../../staff/staff.dto.js";
 import { SaveProfileDto } from "../../users/dto/save-profile.dto.js";
 import { createApiValidationPipe } from "./api-validation.pipe.js";
 
 const pipe = createApiValidationPipe();
 const body = (metatype: new () => object, value: unknown) => pipe.transform(value, { type: "body", metatype });
+
+test("accepts bounded staff pagination and rejects malformed or repeated query values", async () => {
+  const search = (value: unknown) => pipe.transform(value, { type: "query", metatype: StaffProgramSearchDto });
+  const query: StaffProgramSearchDto = await search({ q: "توان", offset: "100000", limit: "50" });
+  assert.equal(query.q, "توان");
+  assert.equal(query.offset, 100_000);
+  assert.equal(query.limit, 50);
+  for (const invalid of [{ offset: "-1" }, { offset: "100001" }, { limit: "0" }, { limit: "51" },
+    { limit: "1e1" }, { limit: "" }, { limit: "1.5" }, { offset: ["1", "2"] }]) {
+    await assert.rejects(search(invalid), { status: 400 });
+  }
+});
 
 test("accepts Persian phone and code inputs without implicit coercion", async () => {
   const signup = await body(SignupDto, { phone: "۰۹۱۲۳۴۵۶۷۸۹", password: "a-long-password" }) as SignupDto;

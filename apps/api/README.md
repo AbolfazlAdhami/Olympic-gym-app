@@ -29,27 +29,27 @@ In local development, OpenAPI documentation is available at `http://localhost:30
 
 `data/exercises.fa.json` remains the published catalog source. `data/exercises.fa.schema.json` checks its fields and classification values; `prisma/models/exercise.prisma` defines the future PostgreSQL copy with stable four-character IDs and relative media paths. `npm run db:seed:check` validates the source and prints its checksum without contacting PostgreSQL. Once the reviewed schema exists in your database, `npm run db:seed` validates again and upserts records in batches. Rerunning it updates existing IDs and does not delete records absent from the source. The public catalog API still reads the JSON file; switching the API to PostgreSQL is a separate step.
 
-| Route | Purpose |
-| --- | --- |
-| `GET /api/v1/health` | Process liveness |
-| `GET /api/v1/health/ready` | Database connectivity, with HTTP 503 when the check fails |
-| `GET /api/v1/catalog/release` | Release ID, schema version, record count, SHA-256 and public media base URL |
+| Route                                             | Purpose                                                                                                                                                                                 |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/v1/health`                              | Process liveness                                                                                                                                                                        |
+| `GET /api/v1/health/ready`                        | Database connectivity, with HTTP 503 when the check fails                                                                                                                               |
+| `GET /api/v1/catalog/release`                     | Release ID, schema version, record count, SHA-256 and public media base URL                                                                                                             |
 | `GET /api/v1/catalog/exercises?offset=0&limit=30` | Paginated free catalog with combinable `search`, `category`, and `equipment` filters. Search matches exercise names and IDs and accepts Persian and Arabic spelling and digit variants. |
-| `GET /api/v1/catalog/exercises/:id` | Free exercise detail with stable relative media paths |
-| `GET /api/v1/catalog/exercises/:id/related` | Up to six exercise summaries ranked by shared target, muscle group, then body part. Matching equipment breaks ties within each group. |
-| `POST /api/v1/auth/signup` | Create unverified account with `{ "phone", "password" }` (12–128 characters) |
-| `POST /api/v1/auth/login` | Sign in with phone and password |
-| `POST /api/v1/auth/refresh` | Rotate refresh token with `{ "refreshToken" }` |
-| `POST /api/v1/auth/logout` | Revoke session with `{ "refreshToken" }` |
-| `GET /api/v1/users/me` | Current account with `Authorization: Bearer <accessToken>` |
-| `POST /api/v1/auth/verification/request` | Authenticated account requests a dev-only terminal code |
-| `POST /api/v1/auth/verification/confirm` | Authenticated account submits `{ "code": "123456" }` |
-| `GET /api/v1/users/me/profile` | Verified account reads its fitness profile |
-| `PUT /api/v1/users/me/profile` | Verified account saves name, age, height, experience, goal, and optional `weightKg`. Omit it to keep the saved weight or send `null` to clear it. |
-| `GET /api/v1/users/me/profile/weight` | Return the verified member's current weight and up to 30 daily readings, newest first |
-| `PUT /api/v1/users/me/profile/weight` | Save a whole-kilogram reading for the current Tehran calendar day and update the profile. Requires a completed profile. |
-| `GET /api/v1/users/me/program` | Verified member reads their manual program or receives `null` |
-| `PUT /api/v1/users/me/program` | Verified member saves one program with a title and exercise rows containing `exerciseId`, `day`, `sets`, and `reps` |
+| `GET /api/v1/catalog/exercises/:id`               | Free exercise detail with stable relative media paths                                                                                                                                   |
+| `GET /api/v1/catalog/exercises/:id/related`       | Up to six exercise summaries ranked by shared target, muscle group, then body part. Matching equipment breaks ties within each group.                                                   |
+| `POST /api/v1/auth/signup`                        | Create unverified account with `{ "phone", "password" }` (12–128 characters)                                                                                                            |
+| `POST /api/v1/auth/login`                         | Sign in with phone and password                                                                                                                                                         |
+| `POST /api/v1/auth/refresh`                       | Rotate refresh token with `{ "refreshToken" }`                                                                                                                                          |
+| `POST /api/v1/auth/logout`                        | Revoke session with `{ "refreshToken" }`                                                                                                                                                |
+| `GET /api/v1/users/me`                            | Current account with `Authorization: Bearer <accessToken>`                                                                                                                              |
+| `POST /api/v1/auth/verification/request`          | Authenticated account requests a dev-only terminal code                                                                                                                                 |
+| `POST /api/v1/auth/verification/confirm`          | Authenticated account submits `{ "code": "123456" }`                                                                                                                                    |
+| `GET /api/v1/users/me/profile`                    | Verified account reads its fitness profile                                                                                                                                              |
+| `PUT /api/v1/users/me/profile`                    | Verified account saves name, age, height, experience, goal, and optional `weightKg`. Omit it to keep the saved weight or send `null` to clear it.                                       |
+| `GET /api/v1/users/me/profile/weight`             | Return the verified member's current weight and up to 30 daily readings, newest first                                                                                                   |
+| `PUT /api/v1/users/me/profile/weight`             | Save a whole-kilogram reading for the current Tehran calendar day and update the profile. Requires a completed profile.                                                                 |
+| `GET /api/v1/users/me/program`                    | Verified member reads their manual program or receives `null`                                                                                                                           |
+| `PUT /api/v1/users/me/program`                    | Verified member saves one program with a title and exercise rows containing `exerciseId`, `day`, `sets`, and `reps`                                                                     |
 
 ### Upgrade an existing local database for member programs
 
@@ -92,7 +92,7 @@ npm exec -w @gym-app/api -- prisma db execute --file prisma/upgrades/20261227-st
 npm run staff:invite -w @gym-app/api -- coach <phone>
 ```
 
-Use `admin` in place of `coach` for an admin invitation. Choose a phone number without an existing account. The command prints a single-use code for private delivery to the intended recipient. It expires in 24 hours. Staff redeem it at `/admin/signup` and sign in at `/admin/login`. Reverting the application can leave the additive tables in place to preserve staff accounts and programs.
+Use `admin` in place of `coach` for an admin invitation. Choose a phone number without an existing account. The command prints a single-use code for private delivery to the intended recipient. It expires in 24 hours. Staff redeem it at `/admin/signup` and sign in at `/admin/login`. Coaches can also apply directly at `/admin/coach-signup`. An admin must approve any new coach at `/admin/coach-applications` before the coach can sign in to the staff panel. Reverting the application can leave the additive tables in place to preserve staff accounts and programs.
 
 ## VPS deployment
 

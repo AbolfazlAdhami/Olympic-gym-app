@@ -7,8 +7,21 @@ model StaffMembership {
   userId String   @id @map("user_id") @db.Uuid
   user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   role   StaffRole
+  approved Boolean @default(true)
+  students CoachStudent[]
 
   @@map("staff_memberships")
+}
+
+model CoachStudent {
+  coachId   String          @map("coach_id") @db.Uuid
+  studentId String          @map("student_id") @db.Uuid
+  coach     StaffMembership @relation(fields: [coachId], references: [userId], onDelete: Cascade)
+  student   User            @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@id([coachId, studentId])
+  @@index([studentId])
+  @@map("coach_students")
 }
 
 model StaffInvite {

@@ -58,9 +58,12 @@
 
 ### Staff access and programs
 
-- `POST /staff/signup` redeems an invitation for a new staff account. The invitation supplies the role. `POST /staff/login` accepts phone and password and returns a staff role and session tokens.
-- `GET /staff/me` checks current membership. `GET /staff/programs?q=…` searches saved program titles and returns up to 50 results newest first. `GET /staff/programs/:id` opens a saved program. Admins can read all staff programs. Coaches can read their own.
+- `POST /staff/signup` redeems an invitation for a new staff account. The invitation supplies the role. `POST /staff/login` accepts phone and password and returns a staff role and session tokens for approved accounts. Valid credentials for a pending coach return HTTP 409.
+- `POST /staff/coach-applications` accepts a phone number and password and creates a pending coach application, returning HTTP 204. `GET /staff/coach-applications` lists pending requests for admins and accepts `offset` and `limit`. Only admins can approve a request with `POST /staff/coach-applications/:id/approve`.
+- `GET /staff/me` checks current membership. `GET /staff/programs?q=…&offset=0&limit=50` searches saved program titles and returns an array ordered newest first. The optional `offset` ranges from 0 to 100,000 and defaults to 0. The optional `limit` ranges from 1 to 50 and defaults to 50. `GET /staff/programs/:id` opens a saved program. Admins can read all staff programs. Coaches can read their own.
 - `POST /staff/programs` saves a manually authored program owned by the authenticated staff account. Each row supplies a published exercise ID, day, sets and reps. Staff program storage is separate from member plans and subscriptions.
+- `GET /staff/users` and `GET /staff/coaches` are admin-only directories. `GET /staff/students` returns only the authenticated coach's assigned members. All three accept the same `offset` and `limit` bounds as program search. Directory rows include only account ID, phone, profile name when available, and role.
+- `POST /staff/coach-students` accepts `{ coachPhone, studentPhone, assigned }`. Only admins can set or remove a link between a coach and a non-staff member. Repeating the operation is safe. Members can be linked to more than one coach.
 
 ## Workout sync
 - Include client-generated operation IDs.

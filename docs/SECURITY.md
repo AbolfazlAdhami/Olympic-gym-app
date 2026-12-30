@@ -14,6 +14,7 @@
 - Enforce authorization server-side.
 - Admin routes require separate roles/permissions and audit logging.
 - Staff invitations expire after 24 hours, are stored as hashes, and bind a new account's phone and role. Redemption and account creation run in one transaction. Issue codes from the API operator CLI and share them privately. The public member signup flow grants no staff role.
+- New coach accounts require administrator approval, including accounts created from coach invitations. Staff endpoints check approval on each authorized request, including requests made with a session from the member login. Existing staff memberships retain access when the approval migration is applied.
 - The web app stores staff tokens in HTTP-only cookies and uses secure cookies in production. Staff API requests verify current membership. Program reads are scoped to the creator for coaches. Staff audit logging remains open.
 - Phone verification and recovery must be rate-limited and resistant to code replay and account enumeration; never treat an unverified number as owned by the account.
 

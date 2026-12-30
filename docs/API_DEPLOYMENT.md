@@ -28,10 +28,13 @@ The checked-in catalog and its commit-pinned media URL are the defaults. If over
 
 Take a backup before applying schema changes. Run the commands from the release directory with the migration owner's `DATABASE_URL` supplied to the shell by the secret store.
 
-For an empty database, go directly to the deploy command below. For a database initialized with `db push` or the legacy SQL upgrades, restore a copy first. Bring the copy up to the baseline using only the reviewed missing upgrades and compare the schema:
+For an empty database, go directly to the deploy command below. For a database initialized with `db push` or the legacy SQL upgrades, restore a copy first. Bring the copy up to the baseline using only the reviewed missing upgrades. Compare against the Prisma models from the commit that introduced `0_baseline`, so newer migrations do not enter the comparison:
 
 ```sh
-npm exec -w @gym-app/api -- prisma migrate diff --from-config-datasource --to-schema prisma --exit-code
+baseline_dir=$(mktemp -d)
+git archive 11c634f apps/api/prisma/schema.prisma apps/api/prisma/models | tar -xf - -C "$baseline_dir"
+npm exec -w @gym-app/api -- prisma migrate diff --from-config-datasource \
+  --to-schema "$baseline_dir/apps/api/prisma" --exit-code
 ```
 
 Exit code 2 means the schemas differ. Review the differences before baselining. After rehearsing on the copy, repeat the comparison against the deployment target. Confirm that the target returns exit code 0 and has no Prisma migration history, then record `0_baseline` on it with `npm exec -w @gym-app/api -- prisma migrate resolve --applied 0_baseline`. The legacy SQL files are outside Prisma's migration path.
