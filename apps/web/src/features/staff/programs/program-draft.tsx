@@ -1,11 +1,9 @@
 "use client";
 
 import { useActionState, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import type { Exercise } from "@/lib/catalog";
-import { saveProgram } from "../actions";
+import { Button, Card, FormMessage, InputField } from "@ui";
+import type { Exercise } from "@features/catalog";
+import { saveProgram } from "./actions";
 
 const fields = [
   { name: "day", label: "روز", max: 7 },
@@ -52,9 +50,7 @@ export function ProgramDraft({ exercises }: { exercises: Exercise[] | null }) {
         <h2 id="draft-title" className="mb-4 text-lg">پیش‌نویس برنامه</h2>
         <form action={save}>
           <fieldset disabled={pending} className="grid gap-4">
-            <label htmlFor="program-title" className="grid gap-1">نام برنامه
-              <Input id="program-title" name="title" required maxLength={100} value={title} onChange={event => setTitle(event.target.value)} />
-            </label>
+            <InputField id="program-title" label="نام برنامه" name="title" required maxLength={100} value={title} onChange={event => setTitle(event.target.value)} />
             {selected.length === 0 && <p className="text-sm text-muted-foreground">یک حرکت به برنامه اضافه کنید.</p>}
             {selected.map(item => (
               <fieldset key={item.row} className="rounded-control border border-border p-3">
@@ -62,10 +58,9 @@ export function ProgramDraft({ exercises }: { exercises: Exercise[] | null }) {
                 <input type="hidden" name="exerciseId" value={item.exercise.id} />
                 <div className="grid grid-cols-3 gap-2">
                   {fields.map(field => (
-                    <label className="grid gap-1" key={field.name}>{field.label}
-                      <Input type="number" dir="ltr" name={field.name} min={1} max={field.max} value={item[field.name]}
-                        onChange={event => update(item.row, field.name, event.target.value)} required />
-                    </label>
+                    <InputField key={field.name} id={`exercise-${item.row}-${field.name}`} label={field.label}
+                      type="number" dir="ltr" name={field.name} min={1} max={field.max} value={item[field.name]}
+                      onChange={event => update(item.row, field.name, event.target.value)} required />
                   ))}
                 </div>
                 <Button className="mt-2" variant="outline" aria-label={`حذف ${item.exercise.name}`}
@@ -76,7 +71,7 @@ export function ProgramDraft({ exercises }: { exercises: Exercise[] | null }) {
             ))}
             <Button type="submit" disabled={!selected.length}>{pending ? "در حال ذخیره…" : "ذخیرهٔ برنامه"}</Button>
           </fieldset>
-          {state.error && <p role="alert" className="mt-3 text-primary-text">{state.error}</p>}
+          {state.error && <FormMessage tone="error" className="mt-3">{state.error}</FormMessage>}
         </form>
       </Card>
     </div>

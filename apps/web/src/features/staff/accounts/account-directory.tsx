@@ -1,7 +1,8 @@
+import { staffEndpoints } from "@endpoints";
 import Link from "next/link";
 import { isRecord } from "@/lib/api";
-import { staffRequest } from "@/lib/staff";
-import { Button } from "@/components/ui/button";
+import { staffRequest } from "@features/staff/auth/staff-session";
+import { Button } from "@ui";
 import { approveCoach } from "./actions";
 
 const pageSize = 20;
@@ -21,9 +22,9 @@ function isAccount(value: unknown): value is Account {
   );
 }
 
-export async function AccountDirectory({ kind, requestedPage }: { kind: "users" | "coaches" | "students" | "coach-applications"; requestedPage?: string | string[] }) {
+export async function AccountDirectory({ kind, requestedPage }: { kind: keyof typeof staffEndpoints.directory; requestedPage?: string | string[] }) {
   const page = typeof requestedPage === "string" && /^[1-9][0-9]*$/.test(requestedPage) ? Math.min(Number(requestedPage), lastPage) : 1;
-  const { data } = await staffRequest(`staff/${kind}?offset=${(page - 1) * pageSize}&limit=${pageSize + 1}`);
+  const { data } = await staffRequest(`${staffEndpoints.directory[kind]}?offset=${(page - 1) * pageSize}&limit=${pageSize + 1}`);
   if (!Array.isArray(data) || !data.every(isAccount)) {
     return <p role="status">فهرست در دسترس نیست. دوباره تلاش کنید.</p>;
   }

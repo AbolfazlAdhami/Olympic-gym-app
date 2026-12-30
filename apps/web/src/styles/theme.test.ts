@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { palettes } from "../../../mobile/src/styles/palettes";
 
 test("the web theme uses the Olympic mobile palette in both color schemes", () => {
-  const stylesheet = readFileSync(resolve(__dirname, "../app/globals.css"), "utf8");
+  const stylesheet = readFileSync(resolve(__dirname, "globals.css"), "utf8");
   const [dark, light] = stylesheet.split(/@media\s*\(prefers-color-scheme:\s*light\)/);
   assert.ok(light, "light palette media query");
   assert.match(dark, /color-scheme:\s*dark;/);

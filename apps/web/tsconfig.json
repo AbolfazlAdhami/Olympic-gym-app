@@ -23,7 +23,11 @@
     "allowJs": true,
     "resolveJsonModule": true,
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@features/*": ["./src/features/*"],
+      "@ui": ["./src/components/ui"],
+      "@ui/*": ["./src/components/ui/*"],
+      "@endpoints": ["./src/lib/endpoints/index.ts"]
     }
   },
   "include": [

@@ -2,9 +2,7 @@
 
 import { useActionState } from "react";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { Button, Card, FormMessage, InputField } from "@ui";
 import { staffAccessAction } from "./actions";
 
 export function StaffAccess({ mode, registered, applied }: { mode: "login" | "signup" | "coach"; registered?: boolean; applied?: boolean }) {
@@ -24,27 +22,18 @@ export function StaffAccess({ mode, registered, applied }: { mode: "login" | "si
       <Card className="grid gap-5 p-6 sm:p-8" aria-labelledby="access-title">
         <h2 id="access-title" className="text-xl">{coach ? "درخواست مربی‌گری" : signup ? "اطلاعات دعوت‌نامه" : "ورود با شمارهٔ همراه"}</h2>
         {coach && <p>پس از تأیید مدیر می‌توانید وارد داشبورد مربی شوید.</p>}
-        {registered && <p role="status">ثبت‌نام انجام شد. اگر مربی هستید، پس از تأیید مدیر می‌توانید وارد شوید.</p>}
-        {applied && <p role="status">درخواست ثبت شد و در انتظار تأیید مدیر است.</p>}
+        {registered && <FormMessage>ثبت‌نام انجام شد. اگر مربی هستید، پس از تأیید مدیر می‌توانید وارد شوید.</FormMessage>}
+        {applied && <FormMessage>درخواست ثبت شد و در انتظار تأیید مدیر است.</FormMessage>}
         <form action={action} className="grid gap-4">
           <fieldset disabled={pending} className="grid gap-4">
-            <div className="grid gap-1">
-              <label htmlFor="staff-phone">شمارهٔ همراه</label>
-              <Input id="staff-phone" name="phone" type="tel" required maxLength={32} dir="ltr" autoComplete="username" />
-            </div>
+            <InputField id="staff-phone" label="شمارهٔ همراه" name="phone" type="tel" required maxLength={32} dir="ltr" autoComplete="username" />
             {signup && (
-              <div className="grid gap-1">
-                <label htmlFor="staff-invite">کد دعوت</label>
-                <Input id="staff-invite" name="inviteCode" required minLength={43} maxLength={43} dir="ltr" autoComplete="off" />
-              </div>
+              <InputField id="staff-invite" label="کد دعوت" name="inviteCode" required minLength={43} maxLength={43} dir="ltr" autoComplete="off" />
             )}
-            <div className="grid gap-1">
-              <label htmlFor="staff-password">رمز عبور</label>
-              <Input id="staff-password" name="password" type="password" required minLength={12} maxLength={128} dir="ltr" autoComplete={mode !== "login" ? "new-password" : "current-password"} />
-            </div>
+            <InputField id="staff-password" label="رمز عبور" name="password" type="password" required minLength={12} maxLength={128} dir="ltr" autoComplete={mode !== "login" ? "new-password" : "current-password"} />
             <Button type="submit">{pending ? "در حال بررسی…" : coach ? "ثبت درخواست" : signup ? "ثبت‌نام" : "ورود"}</Button>
           </fieldset>
-          {state.error && <p role="alert" className="text-sm text-primary-text">{state.error}</p>}
+          {state.error && <FormMessage tone="error" className="text-sm">{state.error}</FormMessage>}
         </form>
         <Link className="w-fit text-sm font-bold text-primary-text underline underline-offset-4" href={mode === "login" ? "/admin/coach-signup" : "/admin/login"}>
           {mode === "login" ? "ثبت‌نام مربی" : "بازگشت به ورود"}

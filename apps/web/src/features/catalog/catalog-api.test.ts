@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { pageSize, readCatalog, readCatalogFilters } from "./catalog";
+import { pageSize, readCatalog, readCatalogFilters } from "./catalog-api";
 
 test("normalizes catalog filters and bounds the API offset", () => {
   assert.deepEqual(readCatalogFilters({ q: "  پرس  ", page: "2" }), { search: "پرس", page: 2 });

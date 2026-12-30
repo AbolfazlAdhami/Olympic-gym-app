@@ -1,4 +1,4 @@
-import { readCatalogFilters } from "@/lib/catalog";
+import { readCatalogFilters } from "@features/catalog";
 
 export const coachWorkspacePath = "/admin/coach";
 export const programPageSize = 20;

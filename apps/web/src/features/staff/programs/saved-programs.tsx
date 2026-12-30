@@ -1,8 +1,7 @@
 import Form from "next/form";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import type { ProgramSummary } from "@/lib/staff";
+import { Button, Input } from "@ui";
+import type { ProgramSummary } from "./program-contracts";
 import { coachWorkspaceLink, coachWorkspacePath, type CoachWorkspaceFilters } from "./workspace-filters";
 
 const number = new Intl.NumberFormat("fa-IR");

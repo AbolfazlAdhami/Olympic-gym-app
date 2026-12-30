@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { StaffAccess } from "../staff-access";
+import { StaffAccess } from "@features/staff/auth";
 
 export const metadata: Metadata = {
   title: "ورود کارکنان",
   robots: { index: false, follow: false },
 };
 
-export default async function StaffLoginPage({ searchParams }: { searchParams: Promise<{ registered?: string; applied?: string }> }) {
+export default async function Page({ searchParams }: PageProps<"/admin/login">) {
   const { registered, applied } = await searchParams;
   return <StaffAccess mode="login" registered={registered === "1"} applied={applied === "1"} />;
 }

@@ -1,7 +1,9 @@
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
-export function Card({ className, ...props }: ComponentProps<"section">) {
+export type CardProps = ComponentProps<"section">;
+
+export function Card({ className, ...props }: CardProps) {
   return (
     <section
       data-slot="card"
