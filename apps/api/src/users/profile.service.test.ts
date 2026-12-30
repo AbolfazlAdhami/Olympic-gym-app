@@ -5,7 +5,7 @@ import type { UsersRepository } from "./users.repository.js";
 import type { PrismaService } from "../lib/prisma.service.js";
 
 test("profile accepts only bounded fields and known training options", () => {
-  const input = { name: "  جواد  ", age: 25, heightCm: 180, experience: "beginner", goal: "muscle_gain" };
+  const input = { name: "  جواد  ", age: 25, heightCm: 180, weightKg: 75, experience: "beginner", goal: "muscle_gain" };
   assert.equal(parseProfile(input).name, "جواد");
   for (const invalid of [
     { ...input, age: 0 },
@@ -20,11 +20,11 @@ test("profile accepts only bounded fields and known training options", () => {
   }
 });
 
-test("older profile writes omit weight and explicit null clears it", () => {
+test("profile writes require a whole-kilogram weight", () => {
   const input = { name: "جواد", age: 25, heightCm: 180, experience: "beginner", goal: "muscle_gain" };
-  assert.equal(Object.hasOwn(parseProfile(input), "weightKg"), false);
+  assert.throws(() => parseProfile(input), { status: 400 });
+  assert.throws(() => parseProfile({ ...input, weightKg: null }), { status: 400 });
   assert.equal(parseProfile({ ...input, weightKg: 75 }).weightKg, 75);
-  assert.equal(parseProfile({ ...input, weightKg: null }).weightKg, null);
 });
 
 test("unverified account cannot read or save a fitness profile", async () => {
@@ -44,7 +44,7 @@ test("unverified account cannot read or save a fitness profile", async () => {
     },
   } as unknown as PrismaService;
   const service = new ProfileService(users, prisma);
-  const input = { name: "جواد", age: 25, heightCm: 180, experience: "beginner", goal: "muscle_gain" };
+  const input = { name: "جواد", age: 25, heightCm: 180, weightKg: 75, experience: "beginner", goal: "muscle_gain" };
   await assert.rejects(service.get("user-id"), { status: 401 });
   await assert.rejects(service.save("user-id", input), { status: 401 });
 });
@@ -56,17 +56,25 @@ test("verified account can save only its own profile", async () => {
     },
   } as unknown as UsersRepository;
   let savedUserId: string | null = null;
-  const prisma = {
+  const tx = {
     userProfile: {
-      async upsert({ where, create }: { where: { userId: string }; create: { userId: string } }) {
+      async upsert({ where, create }: { where: { userId: string }; create: { userId: string; weightKg: number } }) {
         assert.equal(where.userId, create.userId);
+        assert.equal(create.weightKg, 75);
         savedUserId = create.userId;
         return create;
       },
     },
-  } as unknown as PrismaService;
+    profileWeightEntry: {
+      async upsert({ create }: { create: { userId: string; weightKg: number } }) {
+        assert.equal(create.userId, "account-a");
+        assert.equal(create.weightKg, 75);
+      },
+    },
+  };
+  const prisma = { $transaction: (run: (client: typeof tx) => unknown) => run(tx) } as unknown as PrismaService;
   const service = new ProfileService(users, prisma);
-  await service.save("account-a", { name: "جواد", age: 25, heightCm: 180, experience: "beginner", goal: "muscle_gain" });
+  await service.save("account-a", { name: "جواد", age: 25, heightCm: 180, weightKg: 75, experience: "beginner", goal: "muscle_gain" });
   assert.equal(savedUserId, "account-a");
 });
 

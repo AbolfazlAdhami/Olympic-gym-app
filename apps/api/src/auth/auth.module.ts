@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { UsersModule } from "../users/users.module.js";
-import { AuthController, SessionGuard, UsersController } from "./auth.controller.js";
+import { AuthController, UsersController } from "./auth.controller.js";
+import { SessionGuard } from "./session.guard.js";
 import { AuthService } from "./auth.service.js";
 import { PhoneVerificationService } from "./phone-verification.service.js";
 

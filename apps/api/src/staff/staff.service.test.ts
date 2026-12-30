@@ -154,33 +154,14 @@ test("account directories are role-scoped and select only directory fields", asy
   assert.deepEqual((queries[1] as { where: unknown }).where, { staff: { is: { role: "coach", approved: true } } });
 });
 
-test("coach registration stays pending until an administrator approves it", async () => {
-  let approved = false;
+test("pending coach accounts cannot sign in to staff or access staff routes", async () => {
   const staff = makeService({
-    user: { create: async ({ data }: { data: { phoneE164: string; staff: { create: unknown } } }) => {
-      assert.equal(data.phoneE164, "+989123456789");
-      assert.deepEqual(data.staff.create, { role: "coach", approved: false });
-    } },
     staffMembership: {
-      findUnique: async () => ({ userId: "coach", role: "coach", approved }),
-      updateMany: async ({ where, data }: { where: unknown; data: { approved: boolean } }) => {
-        assert.deepEqual(where, { userId: "coach", role: "coach" });
-        approved = data.approved;
-        return { count: 1 };
-      },
+      findUnique: async () => ({ userId: "coach", role: "coach", approved: false }),
     },
-  }, { authenticate: async () => ({ id: "coach" }), issue: async () => {
-    assert.ok(approved);
-    return { accessToken: "test-access" };
-  } });
-
-  await staff.registerCoach("09123456789", "test-password-only");
+  }, { authenticate: async () => ({ id: "coach" }), issue: async () => assert.fail("Pending coach received a staff session") });
   await assert.rejects(staff.login("09123456789", "test-password-only"), { status: 409 });
   await assert.rejects(staff.member("coach"), { status: 403 });
-  await assert.rejects(staff.approveCoach({ role: "coach" }, "coach"), { status: 403 });
-  await staff.approveCoach({ role: "admin" }, "coach");
-  assert.equal((await staff.member("coach")).role, "coach");
-  assert.deepEqual(await staff.login("09123456789", "test-password-only"), { role: "coach", accessToken: "test-access" });
 });
 
 test("only administrators can add or remove a coach assignment for a member", async () => {

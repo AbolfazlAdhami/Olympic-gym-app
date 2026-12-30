@@ -45,11 +45,11 @@ In local development, OpenAPI documentation is available at `http://localhost:30
 | `POST /api/v1/auth/verification/request`          | Authenticated account requests a dev-only terminal code                                                                                                                                 |
 | `POST /api/v1/auth/verification/confirm`          | Authenticated account submits `{ "code": "123456" }`                                                                                                                                    |
 | `GET /api/v1/users/me/profile`                    | Verified account reads its fitness profile                                                                                                                                              |
-| `PUT /api/v1/users/me/profile`                    | Verified account saves name, age, height, experience, goal, and optional `weightKg`. Omit it to keep the saved weight or send `null` to clear it.                                       |
+| `PUT /api/v1/users/me/profile`                    | Verified account saves name, age, height, experience, goal, and required whole-kilogram `weightKg`. |
 | `GET /api/v1/users/me/profile/weight`             | Return the verified member's current weight and up to 30 daily readings, newest first                                                                                                   |
 | `PUT /api/v1/users/me/profile/weight`             | Save a whole-kilogram reading for the current Tehran calendar day and update the profile. Requires a completed profile.                                                                 |
 | `GET /api/v1/users/me/program`                    | Verified member reads their manual program or receives `null`                                                                                                                           |
-| `PUT /api/v1/users/me/program`                    | Verified member saves one program with a title and exercise rows containing `exerciseId`, `day`, `sets`, and `reps`                                                                     |
+| `PUT /api/v1/users/me/program`                    | Verified member with a recorded profile weight saves one program with a title and exercise rows containing `exerciseId`, `day`, `sets`, and `reps`. |
 
 ### Upgrade an existing local database for member programs
 
@@ -93,6 +93,27 @@ npm run staff:invite -w @gym-app/api -- coach <phone>
 ```
 
 Use `admin` in place of `coach` for an admin invitation. Choose a phone number without an existing account. The command prints a single-use code for private delivery to the intended recipient. It expires in 24 hours. Staff redeem it at `/admin/signup` and sign in at `/admin/login`. Coaches can also apply directly at `/admin/coach-signup`. An admin must approve any new coach at `/admin/coach-applications` before the coach can sign in to the staff panel. Reverting the application can leave the additive tables in place to preserve staff accounts and programs.
+
+## Signup and coach approval
+
+Member signup remains phone and password. Fitness data is collected on the verified profile endpoint. Existing profiles with no recorded weight remain readable and return `weightKg: null`. Supply a valid `weightKg` on the next profile save, or record it through the weight endpoint for an existing profile. Existing programs remain readable. Program writes return HTTP 409 until a profile weight is recorded.
+
+Self-registered coaches submit `phone`, `password`, and optionally `details` to `POST /api/v1/staff/coach-applications`. A complete `details` object has this shape:
+
+```json
+{
+  "fullName": "جواد رضایی",
+  "city": "تهران",
+  "coachingMode": "hybrid",
+  "specialty": "بدنسازی",
+  "experienceYears": 4,
+  "bio": "مربی تمرین مقاومتی و آمادگی جسمانی"
+}
+```
+
+`coachingMode` accepts `in_person`, `online`, or `hybrid`. The optional `certificate` field is self-reported text for the certificate title, issuer, or reference. A pending coach can use `POST /api/v1/auth/login` for an account session, then read or complete their own application with `GET` or `PUT /api/v1/staff/coach-applications/me`. The staff sign-in endpoint continues to block pending coaches. Admins can read pending details in the existing approval queue. An incomplete application returns HTTP 409 on approval. The additive migration preserves existing approvals and does not fabricate a weight for existing members.
+
+Apply the current migrations with `npm run db:migrate:deploy -w @gym-app/api` before deploying this API. Clients that previously omitted weight on profile saves must send it. Coach signup clients that submit credentials alone can create a pending application, then must supply details before an admin can approve it.
 
 ## VPS deployment
 

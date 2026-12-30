@@ -1,6 +1,6 @@
 import { Body, Controller, ForbiddenException, Get, Put, Req, UnauthorizedException, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
-import { SessionGuard } from "../auth/auth.controller.js";
+import { SessionGuard } from "../auth/session.guard.js";
 import type { PublicUser } from "../users/user.model.js";
 import { MemberProgramService } from "./member-program.service.js";
 import { ProgramDraftDto } from "./program.dto.js";

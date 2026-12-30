@@ -26,7 +26,7 @@ interface ProfileInput {
   name: string;
   age: number;
   heightCm: number;
-  weightKg?: number | null;
+  weightKg: number;
   experience: (typeof experiences)[number];
   goal: (typeof goals)[number];
 }
@@ -36,9 +36,8 @@ export function parseProfile(value: unknown): ProfileInput {
   const record = value as Record<string, unknown>;
   const name = typeof record.name === "string" ? record.name.trim() : "";
   const { weightKg } = record;
-  if (weightKg !== undefined && weightKg !== null && (typeof weightKg !== "number" || !Number.isInteger(weightKg)
-    || weightKg < PROFILE_WEIGHT_KG.min || weightKg > PROFILE_WEIGHT_KG.max)) {
-    throw new BadRequestException("Invalid profile weight");
+  if (typeof weightKg !== "number" || !Number.isInteger(weightKg) || weightKg < PROFILE_WEIGHT_KG.min || weightKg > PROFILE_WEIGHT_KG.max) {
+    throw new BadRequestException("A valid profile weight is required");
   }
   if (
     name.length < 2 ||
@@ -58,7 +57,7 @@ export function parseProfile(value: unknown): ProfileInput {
     name,
     age: record.age as number,
     heightCm: record.heightCm as number,
-    ...(weightKg === undefined ? {} : { weightKg }),
+    weightKg,
     experience: record.experience as ProfileInput["experience"],
     goal: record.goal as ProfileInput["goal"],
   };
@@ -84,8 +83,6 @@ export class ProfileService {
     if (!user || !user.phoneVerifiedAt) throw new UnauthorizedException("Verify phone first");
     const options = { where: { userId }, create: { userId, ...data }, update: data };
     const { weightKg } = data;
-    if (typeof weightKg !== "number") return this.prisma.userProfile.upsert(options);
-
     const day = weightEntryDay(new Date());
     return this.prisma.$transaction(async (tx) => {
       const saved = await tx.userProfile.upsert(options);

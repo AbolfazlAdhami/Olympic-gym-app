@@ -77,6 +77,7 @@ This is the short entry checklist for M1, not a separate feature milestone that 
 - [x] Let verified users load and edit a basic fitness profile with name, age, height, training goal and experience.
 - [x] Use numbered RTL rulers with a fixed center marker for age and height in the mobile fitness profile. Preserve saved measurements and require explicit selection for new profiles.
 - [x] Add optional current body weight in kilograms to the fitness profile with the same ruler and a clear action.
+- [x] Require a current weight on verified profile and member program saves in the API. Preserve reads of legacy profiles and programs.
 - [x] Open weight progress from Home and the fitness profile. Record one weight per Tehran calendar day and display recent readings and their change over time.
 - [ ] Verify on Android and PostgreSQL that a same-day weight correction updates the chart and current profile weight.
 - [x] Let a verified member open the program editor from home and save or update one manual training program with catalog exercises, training days, sets, and reps.
@@ -94,6 +95,8 @@ This is the short entry checklist for M1, not a separate feature milestone that 
 
 **Goal:** A subscriber can create more programs, while free exercise browsing and the first program remain available.
 
+- [x] Preview Free, Pro and Coach on the web landing page using the [monetization policy](docs/MONETIZATION.md). Mark upcoming subscription features as coming soon.
+- [ ] Load published plan prices and limits from the API when the plan catalog is available.
 - [ ] Define Myket product IDs, price/period and exact access matrix. Confirm current billing requirements and Expo/React Native integration; decide renewal, cancellation, refund and grace-period behavior.
 - [ ] Implement purchase, server verification, restore and account-scoped entitlement. Never grant premium access from a local flag or unverified receipt.
 - [ ] Check free-program allowance and premium entitlement atomically on the API for each new generation; prevent concurrent requests from obtaining extra free plans.
@@ -143,6 +146,8 @@ This is the short entry checklist for M1, not a separate feature milestone that 
 - [x] Add saved-program pagination to the staff API and web panel. Apply role permissions before pagination and keep program search independent of exercise browsing.
 - [x] Add an admin account and coach directory and a separate coach dashboard with assigned students, exercises, and program creation. Admins can add or remove links between coaches and existing members.
 - [x] Add public coach signup and an admin approval queue. Require approval before staff dashboard access, student assignment, or program creation. Add separate PostgreSQL automation commands for dashboards and coach approval.
+- [x] Require completed coach details before API approval and accept an optional self-reported certificate. Preserve existing staff approvals.
+- [ ] Update the mobile profile and web coach forms to submit the required fields and verify the updated flows end to end.
 - [x] Add a print layout for saved training programs in the staff web panel. The browser can also save the print view as a PDF.
 - [x] Run `npm run test:staff-dashboards` and `npm run test:coach-signup` against local PostgreSQL 17. Both passed locally, as confirmed by the project owner.
 - [ ] Verify coach invitation redemption and role routing in the browser. Create a saved program as a coach and verify that the coach sees only their own programs and the admin can view all saved programs.

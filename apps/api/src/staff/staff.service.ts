@@ -5,7 +5,7 @@ import { Prisma, type StaffRole } from "../generated/prisma/client.js";
 import { AuthService } from "../auth/auth.service.js";
 import { CatalogService } from "../catalog/catalog.service.js";
 import { PrismaService } from "../lib/prisma.service.js";
-import { hashPassword, normalizePhone, validatePassword } from "../utils/credentials.js";
+import { normalizePhone, prepareAccountCredentials } from "../utils/credentials.js";
 import type { CoachStudentDto, CreateStaffProgramDto, StaffPaginationDto, StaffProgramSearchDto, StaffSignupDto } from "./staff.dto.js";
 
 const summary = { id: true, title: true, createdAt: true } as const;
@@ -22,9 +22,8 @@ export class StaffService {
   ) {}
 
   async signup(input: StaffSignupDto) {
-    const phoneE164 = normalizePhone(input.phone);
+    const { phoneE164, passwordHash } = await prepareAccountCredentials(input.phone, input.password);
     const codeHash = createHash("sha256").update(input.inviteCode).digest("hex");
-    const passwordHash = await hashPassword(validatePassword(input.password));
 
     try {
       await this.prisma.$transaction(async tx => {
@@ -66,34 +65,6 @@ export class StaffService {
     const member = await this.getMembership(userId);
     if (!member.approved) throw new ForbiddenException("Staff approval required");
     return member;
-  }
-
-  async registerCoach(phone: string, password: string) {
-    const phoneE164 = normalizePhone(phone);
-    const passwordHash = await hashPassword(validatePassword(password));
-    try {
-      await this.prisma.user.create({ data: {
-        phoneE164, passwordHash, staff: { create: { role: "coach", approved: false } },
-      } });
-    } catch (error: unknown) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-        throw new ConflictException("Account already exists");
-      }
-      throw error;
-    }
-  }
-
-  listCoachApplications(member: { role: StaffRole }, pagination: StaffPaginationDto) {
-    if (member.role !== "admin") throw new ForbiddenException("Admin access required");
-    return this.readDirectory({ staff: { is: { role: "coach", approved: false } } }, pagination);
-  }
-
-  async approveCoach(member: { role: StaffRole }, userId: string) {
-    if (member.role !== "admin") throw new ForbiddenException("Admin access required");
-    const result = await this.prisma.staffMembership.updateMany({
-      where: { userId, role: "coach" }, data: { approved: true },
-    });
-    if (result.count === 0) throw new NotFoundException("Coach application not found");
   }
 
   listAccounts(member: { role: StaffRole }, pagination: StaffPaginationDto, coachesOnly = false) {

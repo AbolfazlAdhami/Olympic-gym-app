@@ -30,6 +30,12 @@ export async function hashPassword(password: string): Promise<string> {
   return `scrypt:${salt.toString("hex")}:${hash.toString("hex")}`;
 }
 
+export async function prepareAccountCredentials(phone: unknown, password: unknown) {
+  const phoneE164 = normalizePhone(phone);
+  const passwordHash = await hashPassword(validatePassword(password));
+  return { phoneE164, passwordHash };
+}
+
 export async function verifyPassword(password: string, stored: string): Promise<boolean> {
   const parts = stored.split(":");
   if (parts.length !== 3 || parts[0] !== "scrypt" || !/^[a-f0-9]{32}$/.test(parts[1]) || !/^[a-f0-9]{128}$/.test(parts[2])) return false;

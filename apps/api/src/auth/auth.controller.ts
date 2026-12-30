@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Post, Req, UnauthorizedException, UseGuards, type CanActivate, type ExecutionContext, Injectable } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Post, Req, UnauthorizedException, UseGuards } from "@nestjs/common";
 import { Throttle } from "@nestjs/throttler";
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
 import { AuthService } from "./auth.service.js";
@@ -8,22 +8,7 @@ import { SignupDto, LoginDto } from "./dto/credentials.dto.js";
 import { RefreshTokenDto } from "./dto/refresh-token.dto.js";
 import { ConfirmPhoneDto } from "./dto/confirm-phone.dto.js";
 
-type AuthRequest = { headers: { authorization?: string }; user?: PublicUser };
-
-function bearer(header: string | undefined): string {
-  if (!header || !/^Bearer [A-Za-z0-9_-]{43}$/.test(header)) throw new UnauthorizedException();
-  return header.slice(7);
-}
-
-@Injectable()
-export class SessionGuard implements CanActivate {
-  constructor(private readonly auth: AuthService) {}
-  async canActivate(context: ExecutionContext): Promise<boolean> {
-    const request = context.switchToHttp().getRequest<AuthRequest>();
-    request.user = await this.auth.userForAccess(bearer(request.headers.authorization));
-    return true;
-  }
-}
+import { SessionGuard, type AuthRequest } from "./session.guard.js";
 
 @Controller("auth")
 @ApiTags("Authentication")

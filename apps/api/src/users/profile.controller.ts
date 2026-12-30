@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, Put, Req, UnauthorizedException, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
-import { SessionGuard } from "../auth/auth.controller.js";
+import { SessionGuard } from "../auth/session.guard.js";
 import { ProfileService } from "./profile.service.js";
 import { SaveProfileDto } from "./dto/save-profile.dto.js";
 import { SaveWeightDto } from "./dto/save-weight.dto.js";

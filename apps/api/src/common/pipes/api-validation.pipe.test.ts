@@ -4,6 +4,7 @@ import { HttpException } from "@nestjs/common";
 import { SignupDto } from "../../auth/dto/credentials.dto.js";
 import { ConfirmPhoneDto } from "../../auth/dto/confirm-phone.dto.js";
 import { StaffProgramSearchDto } from "../../staff/staff.dto.js";
+import { CoachApplicationDetailsDto, CoachSignupDto } from "../../staff/dto/coach-application.dto.js";
 import { SaveProfileDto } from "../../users/dto/save-profile.dto.js";
 import { createApiValidationPipe } from "./api-validation.pipe.js";
 
@@ -47,9 +48,26 @@ test("rejects extra fields and never reflects submitted secret values", async ()
 });
 
 test("profile DTO rejects numeric strings, unknown goals and unexpected fields", async () => {
-  const valid = { name: "جواد", age: 25, heightCm: 180, experience: "beginner", goal: "muscle_gain" };
+  const valid = { name: "جواد", age: 25, heightCm: 180, weightKg: 75, experience: "beginner", goal: "muscle_gain" };
   assert.equal((await body(SaveProfileDto, valid) as SaveProfileDto).heightCm, 180);
   await assert.rejects(body(SaveProfileDto, { ...valid, age: "25" }));
   await assert.rejects(body(SaveProfileDto, { ...valid, goal: "injury_treatment" }));
   await assert.rejects(body(SaveProfileDto, { ...valid, userId: "another-user" }));
+  for (const weightKg of [undefined, null, "75", 75.5]) {
+    await assert.rejects(body(SaveProfileDto, { ...valid, weightKg }), { status: 400 });
+  }
+});
+
+test("coach details trim text, allow an omitted certificate, and reject injected approval", async () => {
+  const credentials = { phone: "09123456789", password: "a-long-password" };
+  const details = { fullName: "  جواد رضایی  ", city: "  تهران  ", coachingMode: "online", specialty: "بدنسازی", experienceYears: 0, bio: "توضیح کوتاه" };
+  const application = await body(CoachSignupDto, { ...credentials, details }) as CoachSignupDto;
+  assert.equal(application.details?.fullName, "جواد رضایی");
+  assert.equal(application.details?.city, "تهران");
+  assert.equal(application.details?.certificate, undefined);
+  assert.equal((await body(CoachSignupDto, credentials) as CoachSignupDto).details, undefined);
+  await assert.rejects(body(CoachSignupDto, { ...credentials, details: null }), { status: 400 });
+  await assert.rejects(body(CoachSignupDto, { ...credentials, details: { ...details, approved: true } }), { status: 400 });
+  await assert.rejects(body(CoachApplicationDetailsDto, { ...details, fullName: "    " }), { status: 400 });
+  await assert.rejects(body(CoachApplicationDetailsDto, { ...details, experienceYears: "3" }), { status: 400 });
 });

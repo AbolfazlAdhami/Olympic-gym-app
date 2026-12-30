@@ -3,14 +3,36 @@ enum StaffRole {
   coach
 }
 
+enum CoachingMode {
+  in_person
+  online
+  hybrid
+}
+
 model StaffMembership {
   userId String   @id @map("user_id") @db.Uuid
   user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   role   StaffRole
   approved Boolean @default(true)
   students CoachStudent[]
+  application CoachApplication?
 
   @@map("staff_memberships")
+}
+
+model CoachApplication {
+  coachId         String          @id @map("coach_id") @db.Uuid
+  coach           StaffMembership @relation(fields: [coachId], references: [userId], onDelete: Cascade)
+  fullName        String          @map("full_name") @db.VarChar(100)
+  city            String          @db.VarChar(80)
+  coachingMode    CoachingMode    @map("coaching_mode")
+  specialty       String          @db.VarChar(120)
+  experienceYears Int             @map("experience_years") @db.SmallInt
+  bio             String          @db.VarChar(600)
+  certificate     String?         @db.VarChar(200)
+  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("coach_applications")
 }
 
 model CoachStudent {

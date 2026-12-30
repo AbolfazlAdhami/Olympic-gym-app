@@ -4,7 +4,7 @@ import { Prisma } from "../generated/prisma/client.js";
 import { PrismaService } from "../lib/prisma.service.js";
 import { UsersRepository } from "../users/users.repository.js";
 import { toPublicUser } from "../users/user.model.js";
-import { hashPassword, normalizePhone, validatePassword, verifyPassword } from "../utils/credentials.js";
+import { normalizePhone, prepareAccountCredentials, validatePassword, verifyPassword } from "../utils/credentials.js";
 
 const ACCESS_MS = 30 * 60 * 1000;
 const REFRESH_MS = 30 * 24 * 60 * 60 * 1000;
@@ -20,13 +20,11 @@ export class AuthService {
   ) {}
 
   async signup(phoneInput: unknown, passwordInput: unknown) {
-    const phone = normalizePhone(phoneInput);
-    const password = validatePassword(passwordInput);
-    const passwordHash = await hashPassword(password);
+    const { phoneE164, passwordHash } = await prepareAccountCredentials(phoneInput, passwordInput);
     const accessToken = token();
     const refreshToken = token();
     try {
-      const user = await this.users.create(phone, passwordHash, {
+      const user = await this.users.create(phoneE164, passwordHash, {
         accessHash: digest(accessToken),
         refreshHash: digest(refreshToken),
         accessExpiresAt: new Date(Date.now() + ACCESS_MS),

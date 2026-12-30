@@ -1,7 +1,7 @@
 import { TrainingExperience, TrainingGoal } from "../../generated/prisma/client.js";
 import { PROFILE_WEIGHT_KG } from "@gym-app/shared";
-import { IsEnum, IsInt, IsOptional, IsString, Length, Max, Min } from "class-validator";
-import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { IsEnum, IsInt, IsString, Length, Max, Min } from "class-validator";
+import { ApiProperty } from "@nestjs/swagger";
 
 export class SaveProfileDto {
   @ApiProperty({ example: "علی" })
@@ -21,12 +21,11 @@ export class SaveProfileDto {
   @Max(250)
   heightCm!: number;
 
-  @ApiPropertyOptional({ type: Number, minimum: PROFILE_WEIGHT_KG.min, maximum: PROFILE_WEIGHT_KG.max, example: 75, nullable: true })
-  @IsOptional()
+  @ApiProperty({ type: Number, minimum: PROFILE_WEIGHT_KG.min, maximum: PROFILE_WEIGHT_KG.max, example: 75 })
   @IsInt()
   @Min(PROFILE_WEIGHT_KG.min)
   @Max(PROFILE_WEIGHT_KG.max)
-  weightKg?: number | null;
+  weightKg!: number;
 
   @ApiProperty({ enum: TrainingExperience })
   @IsEnum(TrainingExperience)
