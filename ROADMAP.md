@@ -32,7 +32,9 @@ This is the short entry checklist for M1, not a separate feature milestone that 
 
 - [x] Set up the modular NestJS API, local PostgreSQL 17 in Compose, Prisma 7 models and a development seed. Local provisioning used `prisma db push`; the exercise seed was verified with 1,324 rows.
 - [x] Add a versioned database baseline, a database readiness endpoint, and the [VPS deployment and recovery runbook](docs/API_DEPLOYMENT.md).
-- [ ] Rehearse the database migration and backup restore on PostgreSQL 17, then configure the production VPS and verify HTTPS, secrets, monitoring, and logs without sensitive payloads.
+- [x] Rehearse a fresh migration and backup restore on PostgreSQL 17. The project owner confirmed that `npm run db:rehearse` passed on 2026-12-30. It verifies migration status, the restored schema, and all 1,324 seeded exercise rows.
+- [ ] Rehearse baselining a restored copy of an existing database if the deployment target already has data. Verify API sign-in against the restored staging database.
+- [ ] Configure the production VPS and verify HTTPS, secrets, monitoring, and logs without sensitive payloads.
 - [x] Implement phone-number and password signup/sign-in, including normalization of Persian and Arabic digits and support for Iranian local numbers.
 - [x] Implement development-only terminal verification, refresh-token rotation and revocation, sign-out, and account-scoped profile access. Add per-process request limits for auth.
 - [x] Add Persian onboarding, mobile signup/sign-in and phone code entry, and secure token storage.

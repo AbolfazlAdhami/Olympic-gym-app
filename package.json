@@ -23,6 +23,7 @@
     "db:up": "docker compose up -d --wait postgres",
     "db:ready": "docker compose exec -T postgres sh -c 'pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\"'",
     "db:down": "docker compose down",
+    "db:rehearse": "bash scripts/rehearse-postgres-restore.sh",
     "db:seed:check": "npm run seed:check -w @gym-app/api",
     "db:seed": "npm run seed -w @gym-app/api",
     "dev:web": "npm run dev -w @gym-app/web"

@@ -87,6 +87,8 @@ Monitor process liveness, readiness, and API error rates. Readiness returns 503 
 
 ## Back up and recover
 
+Run `npm run db:rehearse` from the repository root with the project's Node version, installed npm dependencies, OpenSSL, and a local Docker daemon. The command applies migrations in a temporary PostgreSQL 17 container, seeds the published catalog, and times a backup restore into a fresh database. It checks migration status, the restored schema, and every seeded exercise row before cleaning up the container and dump.
+
 Schedule recurring PostgreSQL backups and also take one immediately before each migration. Use the PostgreSQL 17 client tools and a configured libpq connection service with a protected password file. Set `OLYMPIC_BACKUP_DIR` to a private backup directory.
 
 ```sh
