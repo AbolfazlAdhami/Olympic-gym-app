@@ -2,7 +2,7 @@ import { staffEndpoints } from "@endpoints";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { StaffRole } from "@/types/staff";
-import { apiUrl } from "@/lib/api";
+import { apiRequest } from "@/lib/api";
 import { isRecord } from "@/utils";
 
 const accessCookie = "olympic_staff_access";
@@ -11,26 +11,9 @@ const isRole = (role: unknown): role is StaffRole => role === "admin" || role ==
 const isToken = (token: unknown): token is string =>
   typeof token === "string" && /^[A-Za-z0-9_-]{43}$/.test(token);
 
-type StaffResponse = { status: number; data: unknown };
-
-export async function staffRequest(path: string, method: "GET" | "POST" = "GET", body?: unknown): Promise<StaffResponse> {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(accessCookie)?.value;
-  try {
-    const response = await fetch(apiUrl(path), {
-      method, cache: "no-store", signal: AbortSignal.timeout(5000), redirect: "error",
-      headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
-      },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-    if (!response.ok || response.status === 204) return { status: response.status, data: null };
-    const envelope: unknown = await response.json();
-    return { status: response.status, data: isRecord(envelope) && envelope.success === true ? envelope.data : null };
-  } catch {
-    return { status: 503, data: null };
-  }
+export async function staffRequest(path: string, method: "GET" | "POST" = "GET", body?: unknown) {
+  const token = (await cookies()).get(accessCookie)?.value;
+  return apiRequest(path, { method, token, body });
 }
 
 export async function setStaffSession(data: unknown) {

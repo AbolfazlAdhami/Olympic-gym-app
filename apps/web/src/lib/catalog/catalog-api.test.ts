@@ -14,14 +14,14 @@ test("loads the public release and forwards Persian search and pagination", asyn
   const page = { items: [{ id: "0001", name: "پرس سینه", body_part: "سینه", equipment: "هالتر" }], total: 15 };
 
   const result = await readCatalog("پرس & هالتر", 2, async (input, options) => {
-    const url = new URL(String(input));
-    assert.equal(options?.cache, "no-store");
-    if (url.pathname.endsWith("/catalog/release")) return Response.json({ success: true, data: release });
+    const url = new URL(input, "http://localhost/api/v1/");
+    assert.equal(options?.timeout, 3500);
+    if (url.pathname.endsWith("/catalog/release")) return { status: 200, data: release };
     assert.ok(url.pathname.endsWith("/catalog/exercises"));
     assert.equal(url.searchParams.get("search"), "پرس & هالتر");
     assert.equal(url.searchParams.get("offset"), String(pageSize));
     assert.equal(url.searchParams.get("limit"), String(pageSize));
-    return Response.json({ success: true, data: page });
+    return { status: 200, data: page };
   });
 
   assert.deepEqual(result, [release, page]);
@@ -29,8 +29,8 @@ test("loads the public release and forwards Persian search and pagination", asyn
 
 test("handles malformed data and failed requests independently", async () => {
   const result = await readCatalog("", 1, async (input) => {
-    if (String(input).endsWith("/catalog/release")) throw new TypeError("fetch failed");
-    return Response.json({ success: true, data: { items: [null], total: 1 } });
+    if (input.endsWith("/catalog/release")) return { status: 503, data: null };
+    return { status: 200, data: { items: [null], total: 1 } };
   });
 
   assert.deepEqual(result, [null, null]);

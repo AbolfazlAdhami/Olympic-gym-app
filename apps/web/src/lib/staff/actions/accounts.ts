@@ -14,15 +14,17 @@ export async function approveCoach(form: FormData) {
   redirect(`/admin/coach-applications?result=${result.status === 204 ? "approved" : "error"}`);
 }
 
-export async function setCoachStudent(form: FormData) {
+export async function setCoachStudent(_state: { error?: string }, form: FormData): Promise<{ error?: string }> {
   await requireStaff(true);
   const coachPhone = form.get("coachPhone");
   const studentPhone = form.get("studentPhone");
   const intent = form.get("intent");
   if (typeof coachPhone !== "string" || typeof studentPhone !== "string" || (intent !== "assign" && intent !== "remove")) {
-    redirect("/admin/users?assignment=invalid");
+    return { error: "شمارهٔ همراه مربی و شاگرد را بررسی کنید." };
   }
   const result = await staffRequest(staffEndpoints.coachStudents, "POST", { coachPhone, studentPhone, assigned: intent === "assign" });
-  const status = result.status === 204 ? intent : result.status === 503 ? "unavailable" : "invalid";
-  redirect(`/admin/users?assignment=${status}`);
+  if (result.status === 204) redirect(`/admin/users?assignment=${intent}`);
+  return { error: result.status === 503
+    ? "سرویس در دسترس نیست. دوباره تلاش کنید."
+    : "شمارهٔ همراه مربی و شاگرد را بررسی کنید." };
 }

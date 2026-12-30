@@ -1,14 +1,12 @@
 import Link from "next/link";
-import { Button, FormMessage, InputField } from "@ui";
+import { FormMessage } from "@ui";
 import { requireStaff } from "@/lib/staff/session";
-import { setCoachStudent } from "@/lib/staff/actions/accounts";
 import { AccountDirectory } from "./account-directory";
+import { StudentAssignmentForm } from "./student-assignment-form";
 
 const messages = {
   assign: "شاگرد به مربی اختصاص داده شد.",
   remove: "ارتباط شاگرد و مربی حذف شد.",
-  invalid: "شمارهٔ همراه مربی و کاربر را بررسی کنید.",
-  unavailable: "سرویس در دسترس نیست. دوباره تلاش کنید.",
 };
 
 export default async function AdminUsersPage({ searchParams }: { searchParams: { role?: string | string[]; page?: string | string[]; assignment?: string | string[] } }) {
@@ -38,18 +36,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: {
         <h2 className="text-xl font-bold" id="assignment-title">
           مدیریت شاگردان مربی
         </h2>
-        <form action={setCoachStudent} className="grid gap-3">
-          <InputField id="assignment-coach" label="شمارهٔ همراه مربی" name="coachPhone" dir="ltr" type="tel" required maxLength={32} />
-          <InputField id="assignment-student" label="شمارهٔ همراه شاگرد" name="studentPhone" dir="ltr" type="tel" required maxLength={32} />
-          <div className="flex flex-wrap gap-2">
-            <Button type="submit" name="intent" value="assign">
-              اختصاص شاگرد
-            </Button>
-            <Button type="submit" name="intent" value="remove" variant="outline">
-              حذف ارتباط
-            </Button>
-          </div>
-        </form>
+        <StudentAssignmentForm />
         {message && <FormMessage>{message}</FormMessage>}
       </section>
     </main>

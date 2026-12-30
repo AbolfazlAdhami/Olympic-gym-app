@@ -42,6 +42,8 @@ Each `page.tsx` declares a default-exported `Page` function and renders a compon
 
 ## Theme and base styles
 
+Server-side API requests use the Axios client in `src/lib/api.ts`. Keep staff tokens inside the server session code. Staff sign-in, signup, student assignment, and the program editor use React Hook Form and submit through server actions. Search forms use GET so filters remain in the URL.
+
 The root layout sets Persian RTL and loads local Vazirmatn in regular (400) and bold (700). Both routes use the Olympic orange and the mobile light and dark palette. The theme follows the device color preference and falls back to dark.
 
 Development and production builds use Next.js with Webpack. Tailwind CSS v4 runs through `postcss.config.mjs` and detects classes in the web workspace. `src/styles/globals.css` loads Tailwind and defines the CSS-first theme, shared typography, keyboard focus and reduced-motion behavior.

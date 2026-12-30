@@ -1,5 +1,5 @@
 import type { CatalogRelease, Exercise, ExercisePage } from "@/types/catalog";
-import { apiUrl } from "@/lib/api";
+import { apiRequest } from "@/lib/api";
 import { isRecord } from "@/utils";
 import { catalogEndpoints } from "@endpoints";
 
@@ -29,21 +29,9 @@ function isExercisePage(value: unknown): value is ExercisePage {
   return isRecord(value) && Array.isArray(value.items) && value.items.length <= pageSize && value.items.every(isExercise) && isCount(value.total);
 }
 
-async function getCatalogData<T>(path: string, isValid: (value: unknown) => value is T, request: typeof fetch): Promise<T | null> {
-  try {
-    const response = await request(apiUrl(path), {
-      cache: "no-store",
-      signal: AbortSignal.timeout(3500),
-    });
-    if (!response.ok) return null;
-
-    const envelope: unknown = await response.json();
-    if (!isRecord(envelope) || envelope.success !== true || !isValid(envelope.data)) return null;
-
-    return envelope.data;
-  } catch {
-    return null;
-  }
+async function getCatalogData<T>(path: string, isValid: (value: unknown) => value is T, request: typeof apiRequest): Promise<T | null> {
+  const { data } = await request(path, { timeout: 3500 });
+  return isValid(data) ? data : null;
 }
 
 export function readCatalogFilters(params: { q?: string | string[]; page?: string | string[] }) {
@@ -55,7 +43,7 @@ export function readCatalogFilters(params: { q?: string | string[]; page?: strin
   return { search, page };
 }
 
-export function readCatalogExercises(search: string, page: number, request: typeof fetch = fetch) {
+export function readCatalogExercises(search: string, page: number, request: typeof apiRequest = apiRequest) {
   const params = new URLSearchParams({
     limit: String(pageSize),
     offset: String((page - 1) * pageSize),
@@ -65,6 +53,6 @@ export function readCatalogExercises(search: string, page: number, request: type
   return getCatalogData(`${catalogEndpoints.exercises}?${params}`, isExercisePage, request);
 }
 
-export function readCatalog(search: string, page: number, request: typeof fetch = fetch) {
+export function readCatalog(search: string, page: number, request: typeof apiRequest = apiRequest) {
   return Promise.all([getCatalogData(catalogEndpoints.release, isRelease, request), readCatalogExercises(search, page, request)]);
 }
