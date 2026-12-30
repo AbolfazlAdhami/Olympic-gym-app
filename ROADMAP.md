@@ -143,6 +143,7 @@ This is the short entry checklist for M1, not a separate feature milestone that 
 - [x] Add saved-program pagination to the staff API and web panel. Apply role permissions before pagination and keep program search independent of exercise browsing.
 - [x] Add an admin account and coach directory and a separate coach dashboard with assigned students, exercises, and program creation. Admins can add or remove links between coaches and existing members.
 - [x] Add public coach signup and an admin approval queue. Require approval before staff dashboard access, student assignment, or program creation. Add separate PostgreSQL automation commands for dashboards and coach approval.
+- [x] Add a print layout for saved training programs in the staff web panel. The browser can also save the print view as a PDF.
 - [x] Run `npm run test:staff-dashboards` and `npm run test:coach-signup` against local PostgreSQL 17. Both passed locally, as confirmed by the project owner.
 - [ ] Verify coach invitation redemption and role routing in the browser. Create a saved program as a coach and verify that the coach sees only their own programs and the admin can view all saved programs.
   - This workspace could not reach Docker, PostgreSQL, or the local app ports during verification.

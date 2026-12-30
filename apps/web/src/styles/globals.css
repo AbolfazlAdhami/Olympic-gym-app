@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+@media print {
+  html:has([data-print="training-program"]) {
+    color-scheme: light;
+    background: #fff;
+    color: #000;
+  }
+}
+
 @theme inline {
   --font-sans: var(--font-vazirmatn), Tahoma, sans-serif;
   --color-background: var(--olympic-background);
@@ -116,20 +124,6 @@
 }
 
 @layer components {
-  .frame {
-    width: min(1120px, calc(100% - 3rem));
-    margin-inline: auto;
-  }
-  .site-header,
-  .site-footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding-block: 1.2rem;
-    border-block-end: 1px solid var(--olympic-border);
-  }
-
   .wordmark {
     display: inline-flex;
     width: fit-content;
@@ -148,49 +142,6 @@
     border-radius: 50%;
     border-inline-end-color: transparent;
     transform: rotate(-35deg);
-  }
-  .site-header nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 1.6rem;
-    color: var(--olympic-text-muted);
-    font-size: 0.9rem;
-  }
-
-  .hero {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    align-items: center;
-    gap: clamp(2rem, 6vw, 6rem);
-    min-height: 575px;
-    padding-block: 3rem;
-  }
-  .eyebrow {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-    color: var(--olympic-primary-text);
-    font-weight: 700;
-  }
-  .eyebrow span {
-    width: 1.6rem;
-    height: 2px;
-    background: currentColor;
-  }
-  .hero h1 {
-    margin-block: 0.85rem 1rem;
-    font-size: clamp(2.8rem, 5.2vw, 5rem);
-    line-height: 1.22;
-    letter-spacing: -0.055em;
-  }
-  .hero h1 em {
-    font-style: normal;
-    color: var(--olympic-primary-text);
-  }
-  .lede {
-    max-width: 33ch;
-    color: var(--olympic-text-muted);
-    font-size: clamp(1rem, 2vw, 1.18rem);
   }
   .primary-button {
     display: inline-flex;
@@ -213,84 +164,6 @@
   .primary-button:active {
     background: var(--olympic-primary-pressed);
   }
-  .hero .primary-button {
-    margin-block: 1.5rem 0.55rem;
-  }
-  .platform-note {
-    color: var(--olympic-text-muted);
-    font-size: 0.82rem;
-  }
-
-  .hero-art {
-    display: grid;
-    place-items: center;
-    min-height: 430px;
-    padding: 2.5rem;
-    background: repeating-linear-gradient(130deg, transparent 0 42px, rgb(20 15 10 / 0.1) 43px 44px), var(--olympic-primary);
-    clip-path: polygon(0 0, 92% 0, 100% 9%, 100% 100%, 8% 100%, 0 91%);
-  }
-  .exercise-preview {
-    width: min(100%, 290px);
-    overflow: hidden;
-    border: 1px solid var(--olympic-border);
-    border-radius: var(--radius-panel);
-    background: var(--olympic-background);
-    box-shadow: -16px 18px 0 rgb(53 24 6 / 0.24);
-  }
-  .preview-heading,
-  .preview-caption {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.85rem 1rem;
-  }
-  .preview-heading,
-  .preview-caption span {
-    color: var(--olympic-text-muted);
-    font-size: 0.8rem;
-  }
-  .preview-indicator {
-    flex: 0 0 0.45rem;
-    height: 0.45rem;
-    border-radius: 50%;
-    background: var(--olympic-primary);
-  }
-  .exercise-preview img {
-    display: block;
-    width: 100%;
-    height: auto;
-  }
-
-  .features {
-    padding-block: 1.4rem 3.5rem;
-    border-block-start: 1px solid var(--olympic-border);
-    scroll-margin-top: 1rem;
-  }
-  .features h2 {
-    font-size: clamp(1.7rem, 4vw, 2.35rem);
-    margin-block-end: 1.1rem;
-  }
-  .feature-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1.1rem;
-  }
-  .feature-grid article {
-    border-block-start: 2px solid var(--olympic-primary);
-    background: var(--olympic-surface);
-    padding: 1.1rem;
-  }
-  .feature-grid p {
-    margin-block-start: 0.25rem;
-    color: var(--olympic-text-muted);
-  }
-  .site-footer {
-    border-block: 1px solid var(--olympic-border);
-    border-block-end: 0;
-    color: var(--olympic-text-muted);
-  }
-
   .dashboard {
     display: grid;
     grid-template-columns: 215px minmax(0, 1fr);
@@ -424,14 +297,6 @@
   }
 
   @media (max-width: 760px) {
-    .hero {
-      grid-template-columns: 1fr;
-      min-height: 0;
-    }
-    .hero-art {
-      min-height: 0;
-    }
-    .feature-grid,
     .dashboard {
       grid-template-columns: 1fr;
     }
@@ -447,16 +312,6 @@
   }
 
   @media (max-width: 425px) {
-    .frame {
-      width: calc(100% - 2rem);
-    }
-    .site-header nav {
-      gap: 0.35rem 0.7rem;
-      font-size: 0.8rem;
-    }
-    .hero-art {
-      padding: 1.5rem;
-    }
     .stats {
       grid-template-columns: 1fr;
     }

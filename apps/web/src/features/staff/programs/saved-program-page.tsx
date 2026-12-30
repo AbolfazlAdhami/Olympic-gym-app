@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { Card } from "@ui";
 import { isRecord } from "@/lib/api";
 import { requireStaff, staffRequest } from "@features/staff/auth/staff-session";
+import { PrintProgramButton } from "./print-program-button";
 import { isProgramExercise, isProgramSummary } from "./program-contracts";
 
 export default async function SavedProgramPage({ id }: { id: string }) {
@@ -20,15 +21,18 @@ export default async function SavedProgramPage({ id }: { id: string }) {
   const days = Map.groupBy(exercises, exercise => exercise.day);
 
   return (
-    <main className="mx-auto grid max-w-3xl gap-5 px-5 py-10">
-      <Link href="/admin/coach" className="w-fit font-bold text-primary-text underline">برنامه‌های تمرینی</Link>
-      <h1 className="text-3xl font-bold">{data.title}</h1>
+    <main data-print="training-program" className="mx-auto grid max-w-3xl gap-5 px-5 py-10 print:block print:max-w-none print:p-0">
+      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <Link href="/admin/coach" className="w-fit font-bold text-primary-text underline">برنامه‌های تمرینی</Link>
+        <PrintProgramButton />
+      </div>
+      <h1 className="wrap-break-word text-3xl font-bold print:mb-5 print:break-after-avoid">{data.title}</h1>
       {[...days].sort(([first], [second]) => first - second).map(([day, exercises]) => (
-        <Card key={day} className="p-5">
-          <h2 className="mb-2 text-lg">روز {number.format(day)}</h2>
+        <Card key={day} className="p-5 print:mb-5 print:border-0 print:bg-transparent print:p-0 print:text-black print:shadow-none">
+          <h2 className="mb-2 text-lg print:break-after-avoid">روز {number.format(day)}</h2>
           <ul className="grid gap-2">
             {exercises.map(exercise => (
-              <li key={exercise.exerciseId}>
+              <li key={exercise.exerciseId} className="print:break-inside-avoid">
                 {exercise.name} · {number.format(exercise.sets)} ست × {number.format(exercise.reps)} تکرار
               </li>
             ))}
