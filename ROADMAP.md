@@ -147,9 +147,11 @@ This is the short entry checklist for M1, not a separate feature milestone that 
 - [x] Add an admin account and coach directory and a separate coach dashboard with assigned students, exercises, and program creation. Admins can add or remove links between coaches and existing members.
 - [x] Add public coach signup and an admin approval queue. Require approval before staff dashboard access, student assignment, or program creation. Add separate PostgreSQL automation commands for dashboards and coach approval.
 - [x] Require completed coach details before API approval and accept an optional self-reported certificate. Preserve existing staff approvals.
-- [ ] Update the mobile profile and web coach forms to submit the required fields and verify the updated flows end to end.
+- [x] Verify public coach registration in the browser against PostgreSQL 17. A coach registered without a certificate, was blocked from the dashboard while pending, then signed in after admin approval and saved and reopened a training program.
+- [x] Verify that an existing pending coach can complete an application in the browser and that the admin can review the submitted details, including the optional certificate.
+- [ ] Update the mobile profile to submit the required weight field and verify the flow end to end.
 - [x] Add a print layout for saved training programs in the staff web panel. The browser can also save the print view as a PDF.
-- [x] Run `npm run test:staff-dashboards` and `npm run test:coach-signup` against local PostgreSQL 17. Both passed locally, as confirmed by the project owner.
+- [x] Run `npm run test:staff-dashboards` and `npm run test:coach-signup` against local PostgreSQL 17. Both passed with all four migrations applied to disposable databases.
 - [ ] Verify coach invitation redemption and role routing in the browser. Create a saved program as a coach and verify that the coach sees only their own programs and the admin can view all saved programs.
   - This workspace could not reach Docker, PostgreSQL, or the local app ports during verification.
 - [ ] Add explainable progression/deload suggestions using workout and recovery history, with user approval and program versioning.
