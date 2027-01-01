@@ -6,6 +6,7 @@ export const catalogEndpoints = {
 export const staffEndpoints = {
   signup: "staff/signup",
   login: "staff/login",
+  accountLogin: "auth/login",
   me: "staff/me",
   logout: "auth/logout",
   coachStudents: "staff/coach-students",
@@ -18,4 +19,5 @@ export const staffEndpoints = {
   programs: "staff/programs",
   program: (id: string) => `staff/programs/${encodeURIComponent(id)}`,
   approveCoach: (id: string) => `staff/coach-applications/${encodeURIComponent(id)}/approve`,
+  ownCoachApplication: "staff/coach-applications/me",
 } as const;

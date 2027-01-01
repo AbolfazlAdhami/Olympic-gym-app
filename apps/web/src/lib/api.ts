@@ -13,7 +13,7 @@ const client = axios.create({
   headers: { Accept: "application/json" },
 });
 
-type ApiRequestOptions = { method?: "GET" | "POST"; token?: string; body?: unknown; timeout?: number };
+type ApiRequestOptions = { method?: "GET" | "POST" | "PUT"; token?: string; body?: unknown; timeout?: number };
 type ApiResponse = { status: number; data: unknown };
 
 export async function apiRequest(path: string, options: ApiRequestOptions = {}): Promise<ApiResponse> {

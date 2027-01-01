@@ -1,0 +1,44 @@
+.hero {
+  color-scheme: dark;
+  background-color: #1b1410;
+  background-image:
+    linear-gradient(180deg, #170e08bb 0%, #21120a44 32%, #170f0bd9 66%, #170f0b 100%),
+    url("/images/training-hero.webp");
+  background-position: center, center 39%;
+  background-size: cover;
+}
+
+.layout :is(a, button, input, select, textarea):focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--olympic-primary-text);
+}
+
+@media (forced-colors: active) {
+  .layout :is(a, button, input, select, textarea):focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
+
+@media (min-width: 64rem) {
+  .hero {
+    background-position: center, center 30%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero,
+  .panel {
+    animation: arrive 420ms var(--ease-olympic) backwards;
+  }
+
+  .panel {
+    animation-delay: 55ms;
+  }
+
+  @keyframes arrive {
+    from {
+      opacity: 0.72;
+      translate: 0 0.5rem;
+    }
+  }
+}

@@ -8,7 +8,7 @@ import { isRecord } from "@/utils";
 const accessCookie = "olympic_staff_access";
 const refreshCookie = "olympic_staff_refresh";
 const isRole = (role: unknown): role is StaffRole => role === "admin" || role === "coach";
-const isToken = (token: unknown): token is string =>
+export const isSessionToken = (token: unknown): token is string =>
   typeof token === "string" && /^[A-Za-z0-9_-]{43}$/.test(token);
 
 export async function staffRequest(path: string, method: "GET" | "POST" = "GET", body?: unknown) {
@@ -17,7 +17,7 @@ export async function staffRequest(path: string, method: "GET" | "POST" = "GET",
 }
 
 export async function setStaffSession(data: unknown) {
-  if (!isRecord(data) || !isRole(data.role) || !isToken(data.accessToken) || !isToken(data.refreshToken)
+  if (!isRecord(data) || !isRole(data.role) || !isSessionToken(data.accessToken) || !isSessionToken(data.refreshToken)
     || typeof data.expiresIn !== "number" || !Number.isInteger(data.expiresIn) || data.expiresIn < 1 || data.expiresIn > 1800) return null;
   const store = await cookies();
   const options = { path: "/admin", sameSite: "lax" as const, httpOnly: true, secure: process.env.NODE_ENV === "production", maxAge: data.expiresIn };

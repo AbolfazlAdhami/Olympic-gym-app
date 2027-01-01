@@ -2,15 +2,15 @@ import { staffEndpoints } from "@endpoints";
 import Link from "next/link";
 import { isRecord } from "@/utils";
 import { staffRequest } from "@/lib/staff/session";
-import { Button } from "@ui";
-import { approveCoach } from "@/lib/staff/actions/accounts";
+import { isCoachApplicationDetails } from "@/lib/staff/coach-application";
+import { CoachApplicationReview } from "./coach-application-review";
 
 const pageSize = 20;
 const lastPage = Math.floor(100_000 / pageSize) + 1;
 const number = new Intl.NumberFormat("fa-IR");
 const roles = { admin: "مدیر", coach: "مربی", member: "کاربر" };
 
-type Account = { id: string; name: string | null; phone: string; role: keyof typeof roles };
+type Account = { id: string; name: string | null; phone: string; role: keyof typeof roles; details?: unknown };
 
 function isAccount(value: unknown): value is Account {
   return (
@@ -45,7 +45,7 @@ export async function AccountDirectory({ kind, requestedPage }: { kind: keyof ty
                 <th scope="col">نام</th>
                 <th scope="col">شمارهٔ همراه</th>
                 {kind === "users" && <th scope="col">نقش</th>}
-                {kind === "coach-applications" && <th scope="col">تأیید</th>}
+                {kind === "coach-applications" && <th scope="col">درخواست مربی‌گری</th>}
               </tr>
             </thead>
             <tbody>
@@ -58,12 +58,11 @@ export async function AccountDirectory({ kind, requestedPage }: { kind: keyof ty
                   {kind === "users" && <td>{roles[row.role]}</td>}
                   {kind === "coach-applications" && (
                     <td>
-                      <form action={approveCoach}>
-                        <input type="hidden" name="id" value={row.id} />
-                        <Button type="submit" variant="outline" aria-label={`تأیید درخواست ${row.phone}`}>
-                          تأیید درخواست
-                        </Button>
-                      </form>
+                      <CoachApplicationReview
+                        id={row.id}
+                        phone={row.phone}
+                        details={isCoachApplicationDetails(row.details) ? row.details : null}
+                      />
                     </td>
                   )}
                 </tr>

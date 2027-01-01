@@ -28,12 +28,22 @@
   --color-input: var(--olympic-text-subtle);
   --color-muted-foreground: var(--olympic-text-muted);
   --color-primary-foreground: var(--olympic-on-primary);
+  --color-form-error: light-dark(#a11d36, #ffa1ae);
 }
 
 @theme {
   --radius-control: 0.375rem;
   --radius-panel: 0.75rem;
   --spacing-control: 2.75rem;
+  --ease-olympic: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-form-feedback: form-feedback 220ms var(--ease-olympic) both;
+
+  @keyframes form-feedback {
+    from {
+      opacity: 0.55;
+      translate: 0 0.25rem;
+    }
+  }
 }
 
 :root {

@@ -27,9 +27,9 @@ async function waitFor(url) {
   assert.fail(`Timed out waiting for ${url}`);
 }
 
-async function api(path, { status = 200, token, body } = {}) {
+async function api(path, { status = 200, token, body, method = body === undefined ? "GET" : "POST" } = {}) {
   const response = await request(`${apiUrl}/${path}`, {
-    method: body === undefined ? "GET" : "POST",
+    method,
     headers: {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(body === undefined ? {} : { "Content-Type": "application/json" }),
@@ -64,9 +64,18 @@ async function login(credentials, role) {
   return session.accessToken;
 }
 
-async function applyAsCoach(phone) {
+const coachDetails = {
+  fullName: "Olympic Test Coach",
+  city: "Tehran",
+  coachingMode: "hybrid",
+  specialty: "Strength training",
+  experienceYears: 0,
+  bio: "Coaches beginning lifters.",
+};
+
+async function applyAsCoach(phone, details = coachDetails) {
   const credentials = { phone, password: randomBytes(24).toString("base64url") };
-  await api("staff/coach-applications", { status: 204, body: credentials });
+  await api("staff/coach-applications", { status: 204, body: { ...credentials, details: details ?? undefined } });
   return credentials;
 }
 
@@ -188,7 +197,7 @@ test("PostgreSQL coach signup and approval", { timeout: 240_000 }, async () => {
   assert.ok(apiUrl && webUrl, "Run the integration test with npm run test:coach-signup");
   await Promise.all([waitFor(`${apiUrl}/health/ready`), waitFor(`${webUrl}/admin/coach-signup`)]);
   const admin = await createAdmin("09120000011");
-  const credentials = await applyAsCoach("09120000012");
+  const credentials = await applyAsCoach("09120000012", null);
   const id = await applicationId(admin, credentials);
   const approvalPath = `staff/coach-applications/${id}/approve`;
   await api("staff/login", { status: 409, body: credentials });
@@ -196,9 +205,16 @@ test("PostgreSQL coach signup and approval", { timeout: 240_000 }, async () => {
   const program = { title: "Approval smoke test", exercises: [{ exerciseId: "0001", day: 1, sets: 3, reps: 10 }] };
   await api("staff/programs", { token: memberSession.accessToken, status: 403, body: program });
   await api(approvalPath, { token: memberSession.accessToken, status: 403, body: {} });
+  await api(approvalPath, { token: admin, status: 409, body: {} });
+  const incompleteQueue = await web("/admin/coach-applications", admin);
+  assert.equal(incompleteQueue.status, 200);
+  assert.match(await incompleteQueue.text(), /در انتظار تکمیل اطلاعات مربی‌گری/);
+  await api("staff/coach-applications/me", { method: "PUT", token: memberSession.accessToken, status: 204, body: coachDetails });
   const queue = await web("/admin/coach-applications", admin);
   assert.equal(queue.status, 200);
-  assert.match(await queue.text(), /\+989120000012/);
+  const queueHtml = await queue.text();
+  assert.match(queueHtml, /\+989120000012/);
+  assert.match(queueHtml, /Strength training/);
   await api(approvalPath, { token: admin, status: 204, body: {} });
   assert.deepEqual(await api("staff/coach-applications", { token: admin }), []);
   const coach = await login(credentials, "coach");
