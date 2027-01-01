@@ -63,3 +63,5 @@ npm run start -w @gym-app/web
 ```
 
 From the repository root, run `npm run test:staff-dashboards` to check the admin directory, student assignments, and saved-program ownership and pagination. Run `npm run test:coach-signup` to check signup, pending access restrictions, admin approval, and program creation after approval. Both commands require the project's Node version, installed npm dependencies, OpenSSL, and Docker. Each uses a disposable PostgreSQL 17 database, isolated Next.js build, and temporary ports, then cleans up on exit. `npm run test:staff-pagination` remains an alias for the dashboard checks.
+
+Set `OLYMPIC_TEST_POSTGRES_URL` to a PostgreSQL connection URI for an existing PostgreSQL 17 server to run either check without Docker. Use a role with permission to create databases and install the `psql`, `createdb`, and `dropdb` client commands. The runner uses that connection to create and drop a disposable database for each run.

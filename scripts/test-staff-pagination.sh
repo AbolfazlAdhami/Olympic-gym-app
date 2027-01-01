@@ -9,13 +9,14 @@ case "${1:-dashboards}" in
   *) echo 'Usage: test-staff-pagination.sh [dashboards|approval]' >&2; exit 2 ;;
 esac
 
-if ! docker info --format '{{.ServerVersion}}' >/dev/null; then
+if [[ -z "${OLYMPIC_TEST_POSTGRES_URL:-}" ]] && ! docker info --format '{{.ServerVersion}}' >/dev/null; then
   echo 'The staff pagination test requires access to a local Docker daemon.' >&2
   exit 1
 fi
 
 work_dir=$(mktemp -d "${TMPDIR:-/tmp}/olympic-staff-pagination.XXXXXX")
 container_id=
+local_database=
 api_pid=
 web_pid=
 cleanup() {
@@ -32,27 +33,49 @@ cleanup() {
     done
   fi
   if [[ -n "$container_id" ]]; then docker stop "$container_id" >/dev/null || true; fi
+  if [[ -n "$local_database" ]]; then
+    dropdb --maintenance-db="$OLYMPIC_TEST_POSTGRES_URL" "$local_database" || result=1
+  fi
   rm -rf -- "$work_dir"
+  exit "$result"
 }
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-password=$(openssl rand -hex 24)
-container_id=$(POSTGRES_PASSWORD="$password" docker run --rm --detach \
-  --publish 127.0.0.1::5432 \
-  --env POSTGRES_DB=olympic_staff_test --env POSTGRES_PASSWORD postgres:17-alpine)
-
-for ((attempt = 0; attempt < 30; attempt++)); do
-  if docker exec "$container_id" pg_isready -q -h 127.0.0.1 -U postgres -d olympic_staff_test; then
-    break
+if [[ -n "${OLYMPIC_TEST_POSTGRES_URL:-}" ]]; then
+  version=$(psql -XAt --dbname="$OLYMPIC_TEST_POSTGRES_URL" --command='SHOW server_version_num')
+  if [[ ! "$version" =~ ^17[0-9]{4}$ ]]; then
+    echo 'OLYMPIC_TEST_POSTGRES_URL must point to PostgreSQL 17.' >&2
+    exit 1
   fi
-  sleep 1
-done
-docker exec "$container_id" pg_isready -h 127.0.0.1 -U postgres -d olympic_staff_test
+  test_database="olympic_staff_test_$(openssl rand -hex 8)"
+  createdb --maintenance-db="$OLYMPIC_TEST_POSTGRES_URL" "$test_database"
+  local_database=$test_database
+  DATABASE_URL=$(node --input-type=module - "$local_database" <<'JS'
+const url = new URL(process.env.OLYMPIC_TEST_POSTGRES_URL);
+url.pathname = `/${process.argv[2]}`;
+console.log(url.href);
+JS
+)
+else
+  password=$(openssl rand -hex 24)
+  container_id=$(POSTGRES_PASSWORD="$password" docker run --rm --detach \
+    --publish 127.0.0.1::5432 \
+    --env POSTGRES_DB=olympic_staff_test --env POSTGRES_PASSWORD postgres:17-alpine)
 
-database_address=$(docker port "$container_id" 5432/tcp)
-export DATABASE_URL="postgresql://postgres:$password@$database_address/olympic_staff_test"
+  for ((attempt = 0; attempt < 30; attempt++)); do
+    if docker exec "$container_id" pg_isready -q -h 127.0.0.1 -U postgres -d olympic_staff_test; then
+      break
+    fi
+    sleep 1
+  done
+  docker exec "$container_id" pg_isready -h 127.0.0.1 -U postgres -d olympic_staff_test
+
+  database_address=$(docker port "$container_id" 5432/tcp)
+  DATABASE_URL="postgresql://postgres:$password@$database_address/olympic_staff_test"
+fi
+export DATABASE_URL
 export CATALOG_FILE="$PWD/data/exercises.fa.json"
 npm run generate -w @gym-app/api
 npm run db:migrate:deploy -w @gym-app/api
